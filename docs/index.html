@@ -3,89 +3,175 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="logo.png">
 <title>GHESI 2021 Lookup Tool</title>
 <style>
-  :root { --ink:#1f2a33; --muted:#5b6770; --line:#d8dee3; --bg:#f5f7f8; --card:#fff; --accent:#1a7f7a; --accent-ink:#fff; --warn:#a15c00; }
+  :root {
+    --ink:#2b2340; --muted:#6b6478; --line:#ddd6e8; --bg:#f6f4f9; --card:#fff;
+    --head:#eee8f6; --tabbar:#d6c9e6; --title:#2a1858;
+    --primary:#5b3a96; --primary-dark:#45297a; --primary-soft:#efe9f8;
+    --accent:#b8559a; --ok:#2e7d4f; --mid:#a86a00; --bad:#b3261e;
+  }
   * { box-sizing:border-box; }
-  body { margin:0; font:15px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, "Noto Sans TC", sans-serif; color:var(--ink); background:var(--bg); }
-  header { background:var(--card); border-bottom:1px solid var(--line); padding:18px 24px; }
-  header h1 { margin:0; font-size:20px; }
-  header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
-  main { max-width:1100px; margin:0 auto; padding:20px 24px 40px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:20px; margin-bottom:18px; }
-  .tabs { display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap; }
-  .tab { border:1px solid var(--line); background:var(--bg); color:var(--ink); padding:8px 14px; border-radius:6px; cursor:pointer; font:inherit; }
-  .tab[aria-selected="true"] { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
-  label { font-weight:600; display:block; margin-bottom:6px; }
-  .help { color:var(--muted); font-size:13.5px; margin:0 0 10px; }
-  .help code { background:var(--bg); padding:1px 4px; border-radius:3px; }
-  textarea { width:100%; min-height:200px; font:14px/1.45 Consolas, "Courier New", monospace; padding:10px; border:1px solid var(--line); border-radius:6px; resize:vertical; }
-  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:12px; }
-  select { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; }
-  button.primary, button.secondary { font:inherit; padding:9px 18px; border-radius:6px; cursor:pointer; border:1px solid var(--accent); }
-  button.primary { background:var(--accent); color:var(--accent-ink); }
-  button.secondary { background:var(--card); color:var(--accent); }
-  button:disabled { opacity:.5; cursor:not-allowed; }
-  #status { color:var(--muted); font-size:14px; }
-  #summary { margin:0 0 10px; font-size:14px; }
-  .tablewrap { overflow:auto; max-height:460px; border:1px solid var(--line); border-radius:6px; }
+  body { margin:0; font:15px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  code { background:var(--primary-soft); padding:1px 5px; border-radius:3px; font-size:13px; }
+
+  /* header – aligned with the GHESI dashboard */
+  .masthead { background:var(--head); }
+  .masthead-inner { max-width:1120px; margin:0 auto; padding:18px 24px 14px; display:flex; align-items:center; gap:16px; }
+  .logo-img { width:56px; height:56px; display:block; flex:none; }
+  .logo { display:grid; grid-template-columns:repeat(4, 9px); gap:4px; }
+  .logo span { width:9px; height:9px; background:#b9a3df; }
+  .logo span.d { background:#8a67c9; } .logo span.x { background:transparent; }
+  .brand h1 { margin:0; font-size:24px; line-height:1.2; color:var(--title); font-weight:700; }
+  .brand h1 small { font-size:17px; font-weight:600; }
+  .brand .sub { margin:2px 0 0; font-weight:700; color:var(--title); font-size:15px; }
+  .tabbar { background:var(--tabbar); }
+  .tabbar-inner { max-width:1120px; margin:0 auto; padding:0 24px; display:flex; flex-wrap:wrap; }
+  .tab { appearance:none; border:0; background:transparent; font:inherit; font-weight:600; color:var(--title); padding:11px 22px; cursor:pointer; border-top:3px solid transparent; }
+  .tab:hover { background:rgba(255,255,255,.45); }
+  .tab[aria-selected="true"] { background:#fff; border-top-color:var(--primary-dark); }
+
+  main { max-width:1120px; margin:0 auto; padding:22px 24px 36px; }
+  .intro { margin:0 0 18px; color:var(--muted); }
+  .step { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:18px 20px; margin-bottom:14px; }
+  .step-h { display:flex; align-items:center; gap:10px; margin:0 0 12px; font-size:16px; color:var(--title); }
+  .stepnum { width:26px; height:26px; border-radius:50%; background:var(--primary); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; flex:none; }
+  .help { color:var(--muted); font-size:14px; margin:0 0 10px; }
+
+  .choices { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px; }
+  .choice { display:flex; gap:10px; align-items:flex-start; border:1.5px solid var(--line); border-radius:6px; padding:12px 14px; cursor:pointer; background:#fff; }
+  .choice:hover { border-color:#b9a3df; }
+  .choice.on { border-color:var(--primary); background:var(--primary-soft); }
+  .choice input { margin-top:4px; accent-color:var(--primary); }
+  .choice b { display:block; color:var(--title); }
+  .choice span { color:var(--muted); font-size:13.5px; }
+
+  textarea { width:100%; min-height:180px; font:14px/1.5 Consolas, "Courier New", monospace; padding:10px 12px; border:1px solid var(--line); border-radius:6px; resize:vertical; margin-top:4px; }
+  textarea:focus, select:focus { outline:2px solid #b9a3df; outline-offset:1px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+  .drop { display:block; border:2px dashed #b9a3df; border-radius:8px; padding:26px; text-align:center; background:#fbfaff; color:var(--muted); cursor:pointer; }
+  .drop.over { background:var(--primary-soft); border-color:var(--primary); }
+  .drop b { color:var(--primary); }
+  .fields { display:flex; gap:16px; flex-wrap:wrap; margin-top:14px; }
+  .field label { display:block; font-weight:600; font-size:13.5px; margin-bottom:4px; color:var(--title); }
+  select { font:inherit; padding:7px 10px; border:1px solid var(--line); border-radius:6px; min-width:200px; background:#fff; }
+  .filemeta { margin-top:12px; font-size:14px; }
+  .filemeta b { color:var(--title); }
+
+  .btn { font:inherit; font-weight:600; padding:9px 20px; border-radius:6px; cursor:pointer; border:1.5px solid var(--primary); }
+  .btn.primary { background:var(--primary); color:#fff; }
+  .btn.primary:hover:not(:disabled) { background:var(--primary-dark); }
+  .btn.ghost { background:#fff; color:var(--primary); }
+  .btn.ghost:hover:not(:disabled) { background:var(--primary-soft); }
+  .btn:disabled { opacity:.45; cursor:not-allowed; }
+  .btn.big { padding:11px 30px; font-size:16px; }
+  #status { font-size:14px; color:var(--muted); }
+  #status.bad { color:var(--bad); }
+
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .chip { background:var(--bg); border:1px solid var(--line); border-radius:16px; padding:4px 12px; font-size:14px; }
+  .chip.good { background:#e9f5ee; border-color:#b8dcc6; color:var(--ok); }
+  .chip.mid { background:#fff4e0; border-color:#f0d29a; color:var(--mid); }
+  .chip.badc { background:#fdecea; border-color:#f1c0bc; color:var(--bad); }
+  .tablewrap { overflow:auto; max-height:440px; border:1px solid var(--line); border-radius:6px; }
   table { border-collapse:collapse; font-size:13px; width:100%; }
-  th, td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
-  th { position:sticky; top:0; background:var(--bg); }
-  td.bad { color:var(--warn); }
-  footer { color:var(--muted); font-size:12.5px; max-width:1100px; margin:0 auto; padding:0 24px 30px; }
-  .hidden { display:none; }
+  th, td { padding:6px 9px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+  th { position:sticky; top:0; background:var(--primary-soft); color:var(--title); }
+  td.ok { color:var(--ok); font-weight:600; } td.mid { color:var(--mid); font-weight:600; } td.bad { color:var(--bad); font-weight:600; }
+  .note { color:var(--muted); font-size:13px; margin:8px 0 0; }
+  .downloads { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+  footer { max-width:1120px; margin:0 auto; padding:0 24px 30px; color:var(--muted); font-size:12.5px; }
+  .hidden { display:none !important; }
+  @media (max-width:640px) { .brand h1 { font-size:19px; } .tab { padding:10px 12px; font-size:14px; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>Geographical Household Economic Status Index (GHESI) 2021 – Lookup Tool</h1>
-  <p>Paste a list, select <strong>Run</strong>, then download the matched geographical units and GHESI distributions as an Excel file. All processing takes place in the browser; no data are uploaded.</p>
+  <div class="masthead"><div class="masthead-inner">
+    <img class="logo-img" src="logo.png" alt="GHESI logo">
+    <div class="brand">
+      <h1>General Household Economic Status Index <small>of Hong Kong</small></h1>
+      <p class="sub">2021 &nbsp;·&nbsp; Lookup Tool</p>
+    </div>
+  </div></div>
+  <nav class="tabbar" role="tablist"><div class="tabbar-inner">
+    <button class="tab" role="tab" data-mode="coord">Coordinates</button>
+    <button class="tab" role="tab" data-mode="su">Subunit (SU)</button>
+    <button class="tab" role="tab" data-mode="tpu">Tertiary Planning Unit (TPU)</button>
+  </div></nav>
 </header>
+
 <main>
-  <section class="card">
-    <div class="tabs" role="tablist">
-      <button class="tab" role="tab" data-mode="coord" aria-selected="true">Coordinates</button>
-      <button class="tab" role="tab" data-mode="su" aria-selected="false">Subunit (SU)</button>
-      <button class="tab" role="tab" data-mode="tpu" aria-selected="false">Tertiary Planning Unit (TPU)</button>
-    </div>
+  <p class="intro">Find the GHESI geographical units and decile distributions for a list of locations or codes. <span id="out-note"></span> All processing takes place in the browser; no data are uploaded to any server.</p>
 
-    <div data-panel="coord">
-      <label for="input">Coordinate pairs (one pair per line)</label>
-      <p class="help">Accepts HK 1980 Grid (e.g. <code>835498, 820033</code>) or latitude and longitude in decimal degrees (e.g. <code>22.3193, 114.1694</code>). Values may be separated by commas, tabs or spaces, and the last two numbers on each line are used, so a leading ID column is allowed. Latitude and longitude are recognised in either order. Output covers SSUG, LSUG, STPUG, LTPUG and District Council district.</p>
-    </div>
-    <div data-panel="su" class="hidden">
-      <label for="input">Subunit codes (one per line)</label>
-      <p class="help">Accepts 5-digit codes (e.g. <code>11101</code>) or the slash form (e.g. <code>111/01</code>). Output covers Small Subunit Group (SSUG) and Large Subunit Group (LSUG), matched through the GHESI lookup table.</p>
-    </div>
-    <div data-panel="tpu" class="hidden">
-      <label for="input">Tertiary Planning Unit codes (one per line)</label>
-      <p class="help">Accepts 3-digit codes (e.g. <code>111</code>). Output covers Small Tertiary Planning Unit Group (STPUG) and Large Tertiary Planning Unit Group (LTPUG), matched through the GHESI lookup table.</p>
-    </div>
-
-    <textarea id="input" spellcheck="false" placeholder="Paste the list here"></textarea>
-
-    <div class="row">
-      <span data-panel="coord">
-        <select id="order" aria-label="HK 1980 Grid axis order">
-          <option value="EN">HK 1980 Grid order: Easting, Northing</option>
-          <option value="NE">HK 1980 Grid order: Northing, Easting</option>
-        </select>
-      </span>
-      <button class="secondary" id="example" type="button">Insert example</button>
-      <button class="primary" id="run" type="button">Run</button>
-      <button class="primary" id="download" type="button" disabled>Download Excel</button>
-      <span id="status"></span>
+  <section class="step" id="step-system">
+    <h2 class="step-h"><span class="stepnum">1</span>Select the coordinate system</h2>
+    <div class="choices">
+      <label class="choice"><input type="radio" name="system" value="wgs84" checked>
+        <div><b>Latitude and longitude (WGS84)</b><span>Decimal degrees, e.g. 22.3193, 114.1694</span></div></label>
+      <label class="choice"><input type="radio" name="system" value="hk1980">
+        <div><b>Northing and Easting (HK1980)</b><span>HK1980 Grid in metres, e.g. 820033, 835498</span></div></label>
     </div>
   </section>
 
-  <section class="card hidden" id="results">
-    <p id="summary"></p>
+  <section class="step">
+    <h2 class="step-h"><span class="stepnum">2</span>Provide the data</h2>
+    <div class="choices">
+      <label class="choice"><input type="radio" name="source" value="paste" checked>
+        <div><b>Paste a list</b><span>Copy from Excel or type one record per line</span></div></label>
+      <label class="choice"><input type="radio" name="source" value="upload">
+        <div><b>Upload a file</b><span>Excel (.xlsx, .xls) or CSV; the original columns are kept in the output</span></div></label>
+    </div>
+
+    <div id="paste-box" style="margin-top:14px">
+      <p class="help" id="paste-hint"></p>
+      <textarea id="input" spellcheck="false" aria-label="Pasted list"></textarea>
+      <div class="row">
+        <button class="btn ghost" id="example" type="button">Insert example</button>
+        <button class="btn ghost" id="clear" type="button">Clear</button>
+      </div>
+    </div>
+
+    <div id="upload-box" class="hidden" style="margin-top:14px">
+      <label class="drop" id="drop" for="file">
+        <b>Choose a file</b> or drag it here<br><span style="font-size:13px">The first row must contain column headings.</span>
+        <input type="file" id="file" accept=".xlsx,.xls,.csv" class="hidden">
+      </label>
+      <div id="file-detail" class="hidden">
+        <p class="filemeta"><b id="file-name"></b> · <span id="file-rows"></span></p>
+        <div class="fields">
+          <div class="field" id="sheet-wrap"><label for="sheet">Sheet</label><select id="sheet"></select></div>
+          <div class="field"><label for="col-a" id="col-a-label">Column</label><select id="col-a"></select></div>
+          <div class="field" id="col-b-wrap"><label for="col-b" id="col-b-label">Column</label><select id="col-b"></select></div>
+        </div>
+        <p class="note">First rows of the file:</p>
+        <div class="tablewrap" style="max-height:160px"><table id="file-preview"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="step">
+    <h2 class="step-h"><span class="stepnum">3</span>Run the lookup</h2>
+    <div class="row" style="margin-top:0">
+      <button class="btn primary big" id="run" type="button">Run</button>
+      <span id="status" role="status"></span>
+    </div>
+  </section>
+
+  <section class="step hidden" id="step-results">
+    <h2 class="step-h"><span class="stepnum">4</span>Review and download the results</h2>
+    <div class="chips" id="chips"></div>
     <div class="tablewrap"><table id="preview"></table></div>
+    <p class="note" id="preview-note"></p>
+    <div class="downloads">
+      <button class="btn primary" id="dl-xlsx" type="button" disabled>Download Excel (.xlsx)</button>
+      <button class="btn ghost" id="dl-csv" type="button" disabled>Download CSV (.csv)</button>
+    </div>
   </section>
 </main>
 <footer>
-  Source: GHESI 2021 data download files. Coordinates in latitude and longitude are converted from WGS 84 to HK 1980 Grid (EPSG:2326) with the 7-parameter transformation. Points are matched to the unsimplified SSUG, LSUG, STPUG, LTPUG and District Council district boundaries.
+  Source: GHESI 2021 data download files. Latitude and longitude (WGS84) are converted to HK1980 Grid (EPSG:2326) with the 7-parameter transformation. Points are matched to the unsimplified SSUG, LSUG, STPUG, LTPUG and District Council district boundaries. SU and TPU codes are matched through the GHESI lookup table.
 </footer>
 <script src="lib/proj4.js"></script>
 <script src="lib/xlsx.full.min.js"></script>

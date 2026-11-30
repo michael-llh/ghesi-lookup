@@ -2,9 +2,11 @@
 
 A static web page that matches pasted coordinates, Subunit (SU) codes or Tertiary Planning Unit (TPU) codes to GHESI 2021 geographical units, and exports the matched units and GHESI distributions to Excel. All processing takes place in the browser.
 
+Data can be pasted as a list or uploaded as an Excel (.xlsx, .xls) or CSV file; for uploads, the original columns are kept and the GHESI columns are appended. Results download as Excel or CSV.
+
 | Input | Output levels | Matching method |
 |---|---|---|
-| Coordinate pairs (HK 1980 Grid or latitude/longitude) | SSUG, LSUG, STPUG, LTPUG, District Council district | Point-in-polygon on the group and DC boundaries |
+| Coordinates: Latitude and longitude (WGS84), or Northing and Easting (HK1980) | SSUG, LSUG, STPUG, LTPUG, District Council district | Point-in-polygon on the group and DC boundaries |
 | SU code (`11101` or `111/01`) | SSUG, LSUG | Lookup table |
 | TPU code (`111`) | STPUG, LTPUG | Lookup table |
 
@@ -17,11 +19,12 @@ docs/                 the web page (published by GitHub Pages)
   lib/                proj4.js and SheetJS (bundled, no CDN needed)
   data/
     units.json        GHESI statistics, IDs and names from the Data Download files
-    ssug_geom.json    SSUG boundaries   } original vertices from the supplied
-    lsug_geom.json    LSUG boundaries   } shapefiles (HK 1980 Grid), no
-    stpug_geom.json   STPUG boundaries  } simplification
-    ltpug_geom.json   LTPUG boundaries  }
-    dc_geom.json      DCD_21C boundaries, as supplied
+    ssug_geom_1.json ...  SSUG boundaries, split into files under 8 MB
+    lsug_geom_1.json ...  LSUG boundaries (original vertices, no
+    stpug_geom_1.json ... STPUG boundaries  simplification)
+    ltpug_geom_1.json ... LTPUG boundaries
+    dc_geom_1.json ...    DCD_21C boundaries, as supplied
+    manifest.json     list of boundary files
     lookup_table.xlsx (not included – to be added; see below)
 tools/build_data.py   rebuilds docs/data from the project files (only needed if the data change)
 ```

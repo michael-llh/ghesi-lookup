@@ -8,7 +8,9 @@ Inputs (from the GHESI project folder, used as supplied):
 
 Outputs (docs/data):
   units.json          statistics for every SSUG, LSUG, STPUG, LTPUG and DC, keyed by the Data Download ID
-  <level>_geom.json   boundaries with original vertices (coordinates rounded to 0.01 m, no simplification)
+  <level>_geom_<n>.json   boundaries (split into files under 8 MB)
+  manifest.json       list of boundary files per level
+  (boundaries with original vertices (coordinates rounded to 0.01 m, no simplification)
 
 Some "(A)" groups carry a different ID in the shapefiles from the Data Download files, with the same parts
 listed in a different order (e.g. shapefile 11325S(A) "[113/25] & [113/24]" = 11324S(A) "[113/24] & [113/25]").
@@ -66,14 +68,32 @@ def to_parts(geom):
     return [[r(p.exterior.coords)] + [r(i.coords) for i in p.interiors] for p in polys if not p.is_empty]
 
 
-def write_geom(path, ids, geoms):
+MAX_BYTES = 8_000_000  # each file stays well below GitHub's 25 MB browser-upload limit
+MANIFEST = {}
+
+
+def write_geom(out, name, ids, geoms):
     feats = []
     for i, g in zip(ids, geoms):
         if g is None or g.is_empty:
             continue
         b = g.bounds
         feats.append([i, [math.floor(b[0]), math.floor(b[1]), math.ceil(b[2]), math.ceil(b[3])], to_parts(g)])
-    path.write_text(json.dumps(feats, separators=(",", ":")), encoding="utf-8")
+    chunks, cur, size = [], [], 0
+    for f in feats:
+        n = len(json.dumps(f, separators=(",", ":")))
+        if cur and size + n > MAX_BYTES:
+            chunks.append(cur)
+            cur, size = [], 0
+        cur.append(f)
+        size += n
+    chunks.append(cur)
+    names = []
+    for k, c in enumerate(chunks, 1):
+        fn = f"{name}_geom_{k}.json"
+        (out / fn).write_text(json.dumps(c, separators=(",", ":")), encoding="utf-8")
+        names.append(fn)
+    MANIFEST[name] = names
 
 
 def main():
@@ -114,7 +134,7 @@ def main():
             used.add(cand[0])
             ids.append(cand[0])
         assert len(set(ids)) == len(ids), f"{lvl}: duplicate IDs after linking"
-        write_geom(out / f"{lvl}_geom.json", ids, g.geometry)
+        write_geom(out, lvl, ids, g.geometry)
 
     # District Council districts: linked by DC_CODE to the Selector code, then by name to Data Download
     x = pd.read_excel(src / "Excel Files for Data Download/GHESI_(District_Council_District).xlsx", header=None, dtype=object)
@@ -128,9 +148,10 @@ def main():
     for code, name in zip(sel["dc"], sel["dc_eng"]):
         r = dd[name.strip()]
         units["dc"][code] = rec(name.strip(), r, 1) | {"zh": chi.get(code, "")}
-    write_geom(out / "dc_geom.json", g["DC_CODE"].astype(str), g.geometry)
+    write_geom(out, "dc", g["DC_CODE"].astype(str), g.geometry)
 
     (out / "units.json").write_text(json.dumps(units, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (out / "manifest.json").write_text(json.dumps(MANIFEST), encoding="utf-8")
     for f in sorted(out.glob("*.json")):
         print(f"{f.name}: {f.stat().st_size / 1e6:.1f} MB")
     print(", ".join(f"{k.upper()}: {len(v)}" for k, v in units.items()))
