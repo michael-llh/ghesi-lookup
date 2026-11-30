@@ -7,8 +7,8 @@
     "+ellps=intl +towgs84=-162.619,-276.959,-161.764,0.067753,-2.243648,-1.158828,-1.094246 +units=m +no_defs";
 
   var GEO_LEVELS = ["ssug", "lsug", "stpug", "ltpug", "dc"];
-  var LEVEL_LABEL = { ssug: "SSUG", lsug: "LSUG", stpug: "STPUG", ltpug: "LTPUG", dc: "DC" };
-  var LEVEL_FULL = { ssug: "Small Subunit Group", lsug: "Large Subunit Group", stpug: "Small Tertiary Planning Unit Group", ltpug: "Large Tertiary Planning Unit Group", dc: "District Council district" };
+  var LEVEL_LABEL = { ssug: "SSUG", lsug: "LSUG", stpug: "STPUG", ltpug: "LTPUG", dc: "DCD" };
+  var LEVEL_FULL = { ssug: "Small Subunit Group", lsug: "Large Subunit Group", stpug: "Small Tertiary Planning Unit Group", ltpug: "Large Tertiary Planning Unit Group", dc: "District Council District" };
   var DECILE_LABEL = ["D1 (most well-off)", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10 (least well-off)"];
   var MODE_LEVELS = { coord: GEO_LEVELS, su: ["ssug", "lsug"], tpu: ["stpug", "ltpug"] };
 
@@ -91,9 +91,9 @@
   /* ---------- output columns ---------- */
   function unitCols(lvl) {
     var L = LEVEL_LABEL[lvl];
-    var name = lvl === "dc" ? "District Council district" : L;
+    var name = lvl === "dc" ? "District Council District" : L;
     var cols = [name + " code", name + " name"];
-    if (lvl === "dc") cols.push("District Council district name (Chinese)");
+    if (lvl === "dc") cols.push("District Council District name (Chinese)");
     cols.push(L + " mean GHESI decile", L + " GHESI category", L + " study population", L + " study households");
     DECILE_LABEL.forEach(function (d) { cols.push(L + " " + d); });
     return cols;
@@ -213,7 +213,7 @@
     notes: [
       ["SSUG", "Small Subunit Group"], ["LSUG", "Large Subunit Group"],
       ["STPUG", "Small Tertiary Planning Unit Group"], ["LTPUG", "Large Tertiary Planning Unit Group"],
-      ["DC", "District Council district"],
+      ["DCD", "District Council District"],
       ["1st (most well-off) to 10th (least well-off)", "Frequency distribution of study households by decile"],
       ["Mean GHESI decile", "Mean decile of study households in the geographical unit"]
     ]
@@ -233,6 +233,8 @@
         res[k] = lines.filter(function (l) { return l.indexOf("|") > 0; }).map(function (l) {
           var i = l.indexOf("|"); return [l.slice(0, i).trim(), l.slice(i + 1).trim()];
         });
+      } else if (k.indexOf("example.") === 0) {
+        res[k] = lines.map(function (l) { return l.trim(); }).filter(Boolean); /* one example record per line */
       } else {
         res[k] = lines.join("\n").split(/\n\s*\n/).map(function (p) { return p.replace(/\s*\n\s*/g, " ").trim(); }).filter(Boolean);
       }
@@ -353,8 +355,8 @@
       hk1980: { a: "Northing", b: "Easting", ex: "816268, 834405\n815604, 834663\n815227, 833529\n818261, 834550\n817287, 835838", exNote: "Example shown: IFC, Bank of China Tower, Peak Tower, ICC and Hong Kong Space Museum.",
         hint: "One point per line: <b>northing, easting</b> in metres (e.g. <code>816268, 834405</code>). Commas, tabs or spaces may separate the values." }
     },
-    su: { a: "SU code", ex: "11101\n111/02\n113/24\n999/99", hint: "One SU code per line, as <code>11101</code> or <code>111/01</code>." },
-    tpu: { a: "TPU code", ex: "111\n212\n652\n999", hint: "One 3-digit TPU code per line (e.g. <code>111</code>)." }
+    su: { a: "SU code", ex: "11101\n11102\n113/24\n212/01\n652/01", hint: "One SU code per line, as <code>11101</code> or <code>111/01</code>." },
+    tpu: { a: "TPU code", ex: "111\n112\n113\n114\n115", hint: "One 3-digit TPU code per line (e.g. <code>111</code>)." }
   };
   var MODE_LABEL = { coord: "Coordinates", su: "Subunit (SU)", tpu: "Tertiary Planning Unit (TPU)" };
   var OUT_NOTE = {
@@ -374,11 +376,17 @@
     });
   }
 
+  function renderOut() { /* "Output level" box with one chip per level, DCD first and SSUG last */
+    $("out-note").innerHTML = '<span class="out-label">Output level</span>' + MODE_LEVELS[state.mode].slice().reverse().map(function (l) {
+      return '<span class="out-chip">' + esc(LEVEL_FULL[l]) + ' (' + esc(LEVEL_LABEL[l]) + ')</span>';
+    }).join("");
+  }
+
   function refresh() {
     var t = txt();
     document.querySelectorAll(".tab").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.mode === state.mode ? "true" : "false"); });
     $("step-system").classList.toggle("hidden", state.mode !== "coord");
-    $("out-note").textContent = (rx["output." + state.mode] || [OUT_NOTE[state.mode]]).join(" ");
+    renderOut();
     var intro = rx["intro." + state.mode] || rx.intro; /* intro per tab; [intro] is the fallback */
     if (intro) $("intro-main").textContent = intro.join(" ");
     document.querySelectorAll("input[name=system]").forEach(function (r) { r.checked = r.value === state.system; r.closest(".choice").classList.toggle("on", r.checked); });
@@ -674,13 +682,13 @@
   }).then(function (t) {
     rx = parseRemarks(t);
     if (rx.notes && rx.notes.length) remarks.notes = rx.notes;
+    ["su", "tpu"].forEach(function (m) { if (rx["example." + m] && rx["example." + m].length) TEXT[m].ex = rx["example." + m].join("\n"); });
     if (rx.levels) rx.levels.forEach(function (p) { /* checkbox names: ABBREVIATION | Full name */
       var k = p[0].toLowerCase(); if (k === "dcd") k = "dc"; /* DCD is accepted as the abbreviation of DC */
       if (LEVEL_FULL[k] !== undefined && p[1]) { LEVEL_FULL[k] = p[1]; LEVEL_LABEL[k] = p[0].trim(); }
     });
     refresh();
-    if (rx.privacy) $("privacy").textContent = rx.privacy.join(" ");
     if (rx.footer) $("footer").textContent = rx.footer.join(" ");
-    $("out-note").textContent = (rx["output." + state.mode] || [OUT_NOTE[state.mode]]).join(" ");
+    renderOut();
   }).catch(function () { /* built-in texts stay */ });
 })(typeof window !== "undefined" ? window : globalThis);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="logo.png">
-<title>GHESI 2021 Lookup Tool</title>
+<title>GHESI 2021 ・ Lookup Tool</title>
 <style>
   :root {
     --ink:#222; --muted:#5f5a6b; --line:#ddd6e8; --bg:#f9f9f9; --card:#fff;
@@ -36,6 +36,9 @@
   main { width:min(1242px, calc(100% - 32px)); margin:0 auto; padding:22px 0 36px; }
   .intro { margin:0 0 18px; color:var(--muted); }
   .intro p { margin:0 0 6px; }
+  #out-note { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:10px 0 0; padding:10px 14px; background:#f4f0fb; border:1px solid #d6cae7; border-left:4px solid #5a3c94; border-radius:8px; }
+  .out-label { font-weight:700; color:#31145b; margin-right:4px; }
+  .out-chip { background:#fff; color:#31145b; border:1px solid #b9a6d9; border-radius:999px; padding:3px 12px; font-size:13px; }
   .step { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:18px 20px; margin-bottom:14px; }
   .step-h { display:flex; align-items:center; gap:10px; margin:0 0 12px; font-size:16px; color:var(--title); }
   .stepnum { width:26px; height:26px; border-radius:50%; background:var(--primary); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; flex:none; }
@@ -118,7 +121,7 @@
     <img class="logo-img" src="logo.png" alt="GHESI logo">
     <div class="brand">
       <h1><span class="big">General Household Economic Status Index</span> <small>of Hong Kong</small></h1>
-      <p class="sub">2021 Lookup Tool</p>
+      <p class="sub">2021 ・ Lookup Tool</p>
     </div>
   </div></div>
   <nav class="tabbar" role="tablist"><div class="tabbar-inner wrap">
@@ -130,7 +133,7 @@
 
 <main>
   <h2 class="mode-title" id="mode-title"></h2>
-  <div class="intro" id="intro"><p id="intro-main">Find the GHESI geographical units and decile distributions for a list of locations or codes.</p><p id="out-note"></p><p id="privacy">All processing takes place in the browser of the user; the pasted or uploaded data are not sent to any server.</p></div>
+  <div class="intro" id="intro"><p id="intro-main">Find the GHESI geographical units and decile distributions for a list of locations or codes.</p><p id="out-note"></p></div>
 
   <div class="alert hidden" id="lookup-alert"></div>
 
@@ -211,7 +214,7 @@
     </div>
   </section>
 </main>
-<footer id="footer">Source: GHESI 2021 data download files. Latitude and longitude (WGS84) are converted to HK1980 Grid (EPSG:2326) with the seven-parameter (Helmert) datum transformation used by EPSG and PROJ. Points are matched to the unsimplified SSUG, LSUG, STPUG, LTPUG and District Council district boundaries. SU and TPU codes are matched through the GHESI lookup table.</footer>
+<footer id="footer">Source: GHESI 2021 data download files. Latitude and longitude (WGS84) are converted to HK1980 Grid (EPSG:2326) with the seven-parameter (Helmert) datum transformation used by EPSG and PROJ. Points are matched to the unsimplified SSUG, LSUG, STPUG, LTPUG and District Council District boundaries. SU and TPU codes are matched through the GHESI lookup table.</footer>
 <script src="lib/proj4.js?v=5"></script>
 <script src="lib/xlsx.full.min.js?v=5"></script>
 <script src="app.js?v=5"></script>
