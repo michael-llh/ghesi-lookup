@@ -229,8 +229,8 @@
     var res = {};
     Object.keys(out).forEach(function (k) {
       var lines = out[k];
-      if (k === "notes") {
-        res.notes = lines.filter(function (l) { return l.indexOf("|") > 0; }).map(function (l) {
+      if (k === "notes" || k === "levels") {
+        res[k] = lines.filter(function (l) { return l.indexOf("|") > 0; }).map(function (l) {
           var i = l.indexOf("|"); return [l.slice(0, i).trim(), l.slice(i + 1).trim()];
         });
       } else {
@@ -672,6 +672,9 @@
   }).then(function (t) {
     rx = parseRemarks(t);
     if (rx.notes && rx.notes.length) remarks.notes = rx.notes;
+    if (rx.levels) rx.levels.forEach(function (p) { /* checkbox names: ABBREVIATION | Full name */
+      var k = p[0].toLowerCase(); if (LEVEL_FULL[k] !== undefined && p[1]) LEVEL_FULL[k] = p[1];
+    });
     if (rx.intro) $("intro-main").textContent = rx.intro.join(" ");
     if (rx.privacy) $("privacy").textContent = rx.privacy.join(" ");
     if (rx.footer) $("footer").textContent = rx.footer.join(" ");

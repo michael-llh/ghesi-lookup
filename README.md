@@ -78,7 +78,7 @@ python tools/build_data.py --src "<GHESI project folder>" --out docs/data
 
 ## Editing the texts on the website
 
-The introduction, privacy statement, output notes, footer and the Notes sheet of the Excel download are read from `docs/content/remarks.txt`. Editing that file and pushing it to GitHub changes the website; no other file needs to be touched.
+The introduction, privacy statement, names beside the level tick boxes, output notes, footer and the Notes sheet of the Excel download are read from `docs/content/remarks.txt`. Editing that file and pushing it to GitHub changes the website; no other file needs to be touched.
 
 ## Adding the SU/TPU lookup table
 
