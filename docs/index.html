@@ -7,33 +7,35 @@
 <title>GHESI 2021 Lookup Tool</title>
 <style>
   :root {
-    --ink:#2b2340; --muted:#6b6478; --line:#ddd6e8; --bg:#f6f4f9; --card:#fff;
-    --head:#eee8f6; --tabbar:#d6c9e6; --title:#2a1858;
-    --primary:#5b3a96; --primary-dark:#45297a; --primary-soft:#efe9f8;
+    --ink:#222; --muted:#5f5a6b; --line:#ddd6e8; --bg:#f9f9f9; --card:#fff;
+    --head:#f4f0fb; --tabbar:#d6cae7; --title:#31145b;
+    --primary:#5a3c94; --primary-dark:#45297a; --primary-soft:#efe9f8;
     --accent:#b8559a; --ok:#2e7d4f; --mid:#a86a00; --bad:#b3261e;
   }
   * { box-sizing:border-box; }
-  body { margin:0; font:15px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  body { margin:0; font:15px/1.5 Arial, "Helvetica Neue", Helvetica, sans-serif; color:var(--ink); background:var(--bg); }
   code { background:var(--primary-soft); padding:1px 5px; border-radius:3px; font-size:13px; }
 
   /* header – aligned with the GHESI dashboard */
-  .masthead { background:var(--head); }
-  .masthead-inner { max-width:1120px; margin:0 auto; padding:18px 24px 14px; display:flex; align-items:center; gap:16px; }
-  .logo-img { width:56px; height:56px; display:block; flex:none; }
-  .logo { display:grid; grid-template-columns:repeat(4, 9px); gap:4px; }
-  .logo span { width:9px; height:9px; background:#b9a3df; }
-  .logo span.d { background:#8a67c9; } .logo span.x { background:transparent; }
-  .brand h1 { margin:0; font-size:24px; line-height:1.2; color:var(--title); font-weight:700; }
-  .brand h1 small { font-size:17px; font-weight:600; }
-  .brand .sub { margin:2px 0 0; font-weight:700; color:var(--title); font-size:15px; }
+  .masthead { background:var(--head); height:102px; }
+  .wrap { width:min(1242px, calc(100% - 32px)); margin:0 auto; }
+  .masthead-inner { position:relative; height:102px; }
+  .logo-img { position:absolute; left:0; top:25px; width:52px; height:52px; display:block; }
+  .brand { position:absolute; left:73px; top:22px; width:660px; max-width:calc(100% - 73px); font-family:Arial, sans-serif; font-weight:600; }
+  .brand h1 { margin:0; font-size:20px; line-height:24px; font-weight:600; color:var(--title); }
+  .brand h1 .big { font-size:28px; line-height:33.6px; }
+  .brand h1 small { font-size:20px; line-height:24px; font-weight:600; }
+  .brand .sub { margin:0; font-size:20px; line-height:24px; font-weight:600; color:#050505; }
   .tabbar { background:var(--tabbar); }
-  .tabbar-inner { max-width:1120px; margin:0 auto; padding:0 24px; display:flex; flex-wrap:wrap; }
-  .tab { appearance:none; border:0; background:transparent; font:inherit; font-weight:600; color:var(--title); padding:11px 22px; cursor:pointer; border-top:3px solid transparent; }
+  .tabbar-inner { display:flex; flex-wrap:wrap; height:45px; }
+  .tab { appearance:none; border:0; background:transparent; font:inherit; font-weight:700; font-size:16px; color:#444; padding:0 28px; height:45px; cursor:pointer; border-top:4px solid transparent; }
   .tab:hover { background:rgba(255,255,255,.45); }
-  .tab[aria-selected="true"] { background:#fff; border-top-color:var(--primary-dark); }
+  .tab[aria-selected="true"] { background:var(--bg); border-top-color:#5a3c94; color:#181818; }
+  @media (max-width:760px) { .masthead, .masthead-inner { height:auto; } .masthead-inner { padding:14px 0 12px; min-height:84px; } .logo-img { position:static; float:left; width:44px; height:44px; margin-right:14px; } .brand { position:static; width:auto; max-width:none; overflow:hidden; } .brand h1 .big { font-size:20px; line-height:24px; } .brand h1 small, .brand .sub { font-size:16px; line-height:20px; } .tabbar-inner { height:auto; } .tab { height:40px; padding:0 14px; font-size:14px; } }
 
-  main { max-width:1120px; margin:0 auto; padding:22px 24px 36px; }
+  main { width:min(1242px, calc(100% - 32px)); margin:0 auto; padding:22px 0 36px; }
   .intro { margin:0 0 18px; color:var(--muted); }
+  .intro p { margin:0 0 6px; }
   .step { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:18px 20px; margin-bottom:14px; }
   .step-h { display:flex; align-items:center; gap:10px; margin:0 0 12px; font-size:16px; color:var(--title); }
   .stepnum { width:26px; height:26px; border-radius:50%; background:var(--primary); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; flex:none; }
@@ -47,10 +49,24 @@
   .choice b { display:block; color:var(--title); }
   .choice span { color:var(--muted); font-size:13.5px; }
 
-  textarea { width:100%; min-height:180px; font:14px/1.5 Consolas, "Courier New", monospace; padding:10px 12px; border:1px solid var(--line); border-radius:6px; resize:vertical; margin-top:4px; }
+  textarea { display:block; width:100%; height:240px; resize:none; font:14px/1.5 Consolas, "Courier New", monospace; padding:10px 12px; border:1px solid var(--line); border-radius:6px; margin-top:4px; }
   textarea:focus, select:focus { outline:2px solid #b9a3df; outline-offset:1px; }
   .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px; }
-  .drop { display:block; border:2px dashed #b9a3df; border-radius:8px; padding:26px; text-align:center; background:#fbfaff; color:var(--muted); cursor:pointer; }
+  .drop { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; height:240px; margin-top:4px; border:2px dashed #b9a3df; border-radius:8px; padding:26px; text-align:center; background:#fbfaff; color:var(--muted); cursor:pointer; }
+  .drop-icon { font-size:34px; color:var(--primary); line-height:1; }
+  .drop-main { font-size:17px; font-weight:600; color:var(--title); }
+  .drop-or { font-size:13px; }
+  .drop-sub { font-size:13px; margin-top:4px; }
+  .visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); opacity:0; }
+  .progress { margin-top:14px; }
+  .progress.hidden { display:none; }
+  .bar { height:14px; background:var(--primary-soft); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .bar > div { height:100%; width:0; background:linear-gradient(90deg,var(--primary),var(--accent)); transition:width .15s linear; }
+  .progress-meta { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; font-size:13.5px; color:var(--muted); margin-top:6px; }
+  .progress-meta b { color:var(--title); }
+  .alert { margin:0 0 14px; padding:10px 14px; border-radius:6px; background:#fff4e0; border:1px solid #f0d29a; color:#7a4b00; font-size:14px; }
+  .alert.hidden { display:none; }
+  .mode-title { margin:0 0 6px; font-size:20px; color:var(--title); }
   .drop.over { background:var(--primary-soft); border-color:var(--primary); }
   .drop b { color:var(--primary); }
   .fields { display:flex; gap:16px; flex-wrap:wrap; margin-top:14px; }
@@ -77,25 +93,30 @@
   .tablewrap { overflow:auto; max-height:440px; border:1px solid var(--line); border-radius:6px; }
   table { border-collapse:collapse; font-size:13px; width:100%; }
   th, td { padding:6px 9px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+  th { white-space:normal; vertical-align:bottom; min-width:84px; }
   th { position:sticky; top:0; background:var(--primary-soft); color:var(--title); }
   td.ok { color:var(--ok); font-weight:600; } td.mid { color:var(--mid); font-weight:600; } td.bad { color:var(--bad); font-weight:600; }
+  .levels { border:1px solid var(--line); border-radius:6px; padding:8px 14px 10px; margin:0 0 12px; }
+  .levels legend { font-weight:700; font-size:13.5px; color:var(--title); padding:0 6px; }
+  .levels label { display:inline-flex; align-items:center; gap:6px; margin:4px 18px 4px 0; cursor:pointer; }
+  .levels input { accent-color:var(--primary); width:16px; height:16px; }
   .note { color:var(--muted); font-size:13px; margin:8px 0 0; }
   .downloads { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
-  footer { max-width:1120px; margin:0 auto; padding:0 24px 30px; color:var(--muted); font-size:12.5px; }
+  footer { width:min(1242px, calc(100% - 32px)); margin:0 auto; padding:0 0 30px; color:var(--muted); font-size:12.5px; }
   .hidden { display:none !important; }
   @media (max-width:640px) { .brand h1 { font-size:19px; } .tab { padding:10px 12px; font-size:14px; } }
 </style>
 </head>
 <body>
 <header>
-  <div class="masthead"><div class="masthead-inner">
+  <div class="masthead"><div class="masthead-inner wrap">
     <img class="logo-img" src="logo.png" alt="GHESI logo">
     <div class="brand">
-      <h1>General Household Economic Status Index <small>of Hong Kong</small></h1>
-      <p class="sub">2021 &nbsp;·&nbsp; Lookup Tool</p>
+      <h1><span class="big">General Household Economic Status Index</span> <small>of Hong Kong</small></h1>
+      <p class="sub">2021 Lookup Tool</p>
     </div>
   </div></div>
-  <nav class="tabbar" role="tablist"><div class="tabbar-inner">
+  <nav class="tabbar" role="tablist"><div class="tabbar-inner wrap">
     <button class="tab" role="tab" data-mode="coord">Coordinates</button>
     <button class="tab" role="tab" data-mode="su">Subunit (SU)</button>
     <button class="tab" role="tab" data-mode="tpu">Tertiary Planning Unit (TPU)</button>
@@ -103,15 +124,18 @@
 </header>
 
 <main>
-  <p class="intro">Find the GHESI geographical units and decile distributions for a list of locations or codes. <span id="out-note"></span> All processing takes place in the browser; no data are uploaded to any server.</p>
+  <h2 class="mode-title" id="mode-title"></h2>
+  <div class="intro" id="intro"><p id="intro-main">Find the GHESI geographical units and decile distributions for a list of locations or codes.</p><p id="out-note"></p><p id="privacy">All processing takes place in the browser of the user; the pasted or uploaded data are not sent to any server.</p></div>
+
+  <div class="alert hidden" id="lookup-alert"></div>
 
   <section class="step" id="step-system">
     <h2 class="step-h"><span class="stepnum">1</span>Select the coordinate system</h2>
     <div class="choices">
       <label class="choice"><input type="radio" name="system" value="wgs84" checked>
-        <div><b>Latitude and longitude (WGS84)</b><span>Decimal degrees, e.g. 22.3193, 114.1694</span></div></label>
+        <div><b>Latitude and longitude (WGS84)</b><span>Decimal degrees, e.g. 22.2853, 114.1588</span></div></label>
       <label class="choice"><input type="radio" name="system" value="hk1980">
-        <div><b>Northing and Easting (HK1980)</b><span>HK1980 Grid in metres, e.g. 820033, 835498</span></div></label>
+        <div><b>Northing and Easting (HK1980)</b><span>HK1980 Grid in metres, e.g. 816268, 834405</span></div></label>
     </div>
   </section>
 
@@ -127,17 +151,18 @@
     <div id="paste-box" style="margin-top:14px">
       <p class="help" id="paste-hint"></p>
       <textarea id="input" spellcheck="false" aria-label="Pasted list"></textarea>
-      <div class="row">
-        <button class="btn ghost" id="example" type="button">Insert example</button>
-        <button class="btn ghost" id="clear" type="button">Clear</button>
-      </div>
+      <p class="note" id="ex-note"></p>
     </div>
 
     <div id="upload-box" class="hidden" style="margin-top:14px">
-      <label class="drop" id="drop" for="file">
-        <b>Choose a file</b> or drag it here<br><span style="font-size:13px">The first row must contain column headings.</span>
-        <input type="file" id="file" accept=".xlsx,.xls,.csv" class="hidden">
-      </label>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a file or drop it here">
+        <div class="drop-icon" aria-hidden="true">&#8679;</div>
+        <div class="drop-main">Drag and drop an Excel or CSV file here</div>
+        <div class="drop-or">or</div>
+        <button class="btn primary" id="pick" type="button">Choose file</button>
+        <div class="drop-sub">.xlsx, .xls or .csv &middot; the first row must contain column headings</div>
+        <input type="file" id="file" accept=".xlsx,.xls,.csv,text/csv" class="visually-hidden" tabindex="-1">
+      </div>
       <div id="file-detail" class="hidden">
         <p class="filemeta"><b id="file-name"></b> · <span id="file-rows"></span></p>
         <div class="fields">
@@ -157,11 +182,17 @@
       <button class="btn primary big" id="run" type="button">Run</button>
       <span id="status" role="status"></span>
     </div>
+    <div class="progress hidden" id="progress" aria-live="polite">
+      <div class="bar"><div id="bar-fill"></div></div>
+      <div class="progress-meta"><span><b id="pct">0%</b> <span id="phase"></span></span><span id="eta"></span></div>
+    </div>
   </section>
 
   <section class="step hidden" id="step-results">
     <h2 class="step-h"><span class="stepnum">4</span>Review and download the results</h2>
     <div class="chips" id="chips"></div>
+    <fieldset class="levels" id="levels"><legend>Geographical levels to show and export</legend><div id="level-boxes"></div>
+      <p class="note" style="margin-top:6px">For each level selected, the matched unit, the frequency distribution of study households by decile (1st to 10th) and the mean GHESI decile are shown.</p></fieldset>
     <div class="tablewrap"><table id="preview"></table></div>
     <p class="note" id="preview-note"></p>
     <div class="downloads">
@@ -170,11 +201,9 @@
     </div>
   </section>
 </main>
-<footer>
-  Source: GHESI 2021 data download files. Latitude and longitude (WGS84) are converted to HK1980 Grid (EPSG:2326) with the 7-parameter transformation. Points are matched to the unsimplified SSUG, LSUG, STPUG, LTPUG and District Council district boundaries. SU and TPU codes are matched through the GHESI lookup table.
-</footer>
-<script src="lib/proj4.js"></script>
-<script src="lib/xlsx.full.min.js"></script>
-<script src="app.js"></script>
+<footer id="footer">Source: GHESI 2021 data download files. Latitude and longitude (WGS84) are converted to HK1980 Grid (EPSG:2326) with a 7-parameter transformation. Points are matched to the unsimplified SSUG, LSUG, STPUG, LTPUG and District Council district boundaries. SU and TPU codes are matched through the GHESI lookup table.</footer>
+<script src="lib/proj4.js?v=5"></script>
+<script src="lib/xlsx.full.min.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

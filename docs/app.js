@@ -1,6 +1,7 @@
 /* GHESI 2021 Lookup Tool – runs entirely in the browser. */
 (function (root) {
   "use strict";
+  if (root.addEventListener) root.addEventListener("error", function (ev) { var s = document.getElementById("status"); if (s) { s.textContent = "Unexpected error: " + ev.message; s.classList.add("bad"); } });
 
   var HK1980 = "+proj=tmerc +lat_0=22.31213333333334 +lon_0=114.1785555555556 +k=1 +x_0=836694.05 +y_0=819069.8 " +
     "+ellps=intl +towgs84=-162.619,-276.959,-161.764,0.067753,-2.243648,-1.158828,-1.094246 +units=m +no_defs";
@@ -172,6 +173,72 @@
     MODE_LEVELS[mode].forEach(function (l) { row = row.concat(unitVals(l, m.ids[l])); });
     return row;
   }
+  /* Column headers as in the GHESI Data Download Excel file (line breaks replaced by spaces). */
+  var EXACT = {
+    id: { ssug: "Small Subunit Group", lsug: "Large Subunit Group", stpug: "Small Tertiary Planning Unit Group", ltpug: "Large Tertiary Planning Unit Group" },
+    name: { ssug: "Name of Small Subunit Group (in English)", lsug: "Name of Large Subunit Group (in English)",
+      stpug: "Name of Small Tertiary Planning Unit Group (in English)", ltpug: "Name of Large Tertiary Planning Unit Group (in English)",
+      dc: "Name of District Council district (in English)" },
+    dec: ["1st (most well-off)", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th (least well-off)"],
+    mean: "Mean GHESI decile"
+  };
+
+  /* Columns of the table for the selected levels. Level blocks follow the layout written by unitVals(). */
+  function outputColumns(res, sel) {
+    var mode = res.mode, cols = [], i;
+    var start = res.inCols + leadHead(mode).length;
+    for (i = 0; i < start; i++) cols.push({ label: res.head[i], idx: i, type: i < res.inCols ? "in" : "lead" });
+    MODE_LEVELS[mode].forEach(function (l) {
+      var s = start, dc = l === "dc";
+      start += dc ? 17 : 16;
+      if (sel && sel[l] === false) return;
+      var L = LEVEL_LABEL[l], p = L + " – ";
+      if (!dc) cols.push({ label: p + EXACT.id[l], idx: s, type: "id", level: l });
+      cols.push({ label: p + EXACT.name[l], idx: s + 1, type: "name", level: l });
+      var m = s + 2 + (dc ? 1 : 0);
+      for (var d = 0; d < 10; d++) cols.push({ label: p + EXACT.dec[d], idx: m + 4 + d, type: "dec", level: l });
+      cols.push({ label: p + EXACT.mean, idx: m, type: "mean", level: l });
+    });
+    return cols;
+  }
+  function viewOf(res, sel) {
+    var cols = outputColumns(res, sel);
+    return { cols: cols, head: cols.map(function (c) { return c.label; }),
+      rows: res.rows.map(function (r) { return cols.map(function (c) { return r[c.idx] === undefined ? null : r[c.idx]; }); }) };
+  }
+
+  /* Editable texts (docs/content/remarks.txt); the defaults below are used if the file cannot be read. */
+  var remarks = {
+    notes: [
+      ["SSUG", "Small Subunit Group"], ["LSUG", "Large Subunit Group"],
+      ["STPUG", "Small Tertiary Planning Unit Group"], ["LTPUG", "Large Tertiary Planning Unit Group"],
+      ["DC", "District Council district"],
+      ["1st (most well-off) to 10th (least well-off)", "Frequency distribution of study households by decile"],
+      ["Mean GHESI decile", "Mean decile of study households in the geographical unit"]
+    ]
+  };
+  function parseRemarks(text) {
+    var out = {}, key = null;
+    String(text).replace(/\r/g, "").split("\n").forEach(function (line) {
+      var m = /^\[([^\]]+)\]\s*$/.exec(line);
+      if (m) { key = m[1].trim(); out[key] = []; return; }
+      if (key === null || /^\s*#/.test(line)) return;
+      out[key].push(line);
+    });
+    var res = {};
+    Object.keys(out).forEach(function (k) {
+      var lines = out[k];
+      if (k === "notes") {
+        res.notes = lines.filter(function (l) { return l.indexOf("|") > 0; }).map(function (l) {
+          var i = l.indexOf("|"); return [l.slice(0, i).trim(), l.slice(i + 1).trim()];
+        });
+      } else {
+        res[k] = lines.join("\n").split(/\n\s*\n/).map(function (p) { return p.replace(/\s*\n\s*/g, " ").trim(); }).filter(Boolean);
+      }
+    });
+    return res;
+  }
+
   function buildHead(mode, inHead) {
     var h = inHead.concat(leadHead(mode));
     MODE_LEVELS[mode].forEach(function (l) { h = h.concat(unitCols(l)); });
@@ -233,74 +300,57 @@
   }
 
   /* ---------- output files ---------- */
-  function resultSheet(res) {
+  function resultSheet(res, v) {
     var XLSX = root.XLSX;
-    var ws = XLSX.utils.aoa_to_sheet([res.head].concat(res.rows));
+    var ws = XLSX.utils.aoa_to_sheet([v.head].concat(v.rows));
     var range = XLSX.utils.decode_range(ws["!ref"]);
-    for (var c = res.inCols; c <= range.e.c; c++) {
-      var h = res.head[c];
-      var fmt = / D\d/.test(h) ? "0.0%" : /mean GHESI decile/.test(h) ? "0.0" : /study (population|households)/.test(h) ? "#,##0" : null;
+    for (var c = 0; c <= range.e.c; c++) {
+      var fmt = v.cols[c].type === "dec" ? "0.0%" : v.cols[c].type === "mean" ? "0.0" : null;
       if (!fmt) continue;
       for (var r = 1; r <= range.e.r; r++) {
         var cell = ws[XLSX.utils.encode_cell({ r: r, c: c })];
         if (cell && cell.t === "n") cell.z = fmt;
       }
     }
-    ws["!cols"] = res.head.map(function (h) { return { wch: Math.min(Math.max(String(h).length, 10), 40) }; });
+    ws["!cols"] = v.head.map(function (h) { return { wch: Math.min(Math.max(String(h).length, 10), 40) }; });
     return ws;
   }
-  function buildWorkbook(res) {
-    var XLSX = root.XLSX;
-    var notes = [
-      ["GHESI 2021 Lookup Tool – notes"],
-      [""],
-      ["Lookup type", res.modeLabel],
-      ["Generated", new Date().toLocaleString("en-GB")],
-      [""],
-      ["SSUG", "Small Subunit Group"],
-      ["LSUG", "Large Subunit Group"],
-      ["STPUG", "Small Tertiary Planning Unit Group"],
-      ["LTPUG", "Large Tertiary Planning Unit Group"],
-      ["DC", "District Council district"],
-      ["D1 – D10", "Frequency distribution of study households by GHESI decile (D1 = most well-off, D10 = least well-off)"],
-      ["Mean GHESI decile", "Mean decile of study households in the unit"],
-      ["GHESI category", "Shape category of the decile distribution"],
-      [""],
-      ["Coordinates", "Latitude and longitude (WGS84) are converted to HK1980 Grid (EPSG:2326). Each point is matched by point-in-polygon to the SSUG, LSUG, STPUG, LTPUG and District Council district boundaries (unsimplified)."],
-      ["SU and TPU", "SU and TPU codes are matched to groups through the GHESI lookup table."],
-      ["Blank values", "Blank statistics indicate an unmatched input or a unit with no study households."]
-    ];
+  function buildWorkbook(res, sel) {
+    var XLSX = root.XLSX, v = viewOf(res, sel);
+    var notes = [["GHESI 2021 Lookup Tool – notes"], [""], ["Lookup type", res.modeLabel], ["Generated", new Date().toLocaleString("en-GB")], [""]].concat(remarks.notes);
     var wn = XLSX.utils.aoa_to_sheet(notes);
-    wn["!cols"] = [{ wch: 20 }, { wch: 110 }];
+    wn["!cols"] = [{ wch: 44 }, { wch: 110 }];
     var wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, resultSheet(res), "Result");
+    XLSX.utils.book_append_sheet(wb, resultSheet(res, v), "Result");
     XLSX.utils.book_append_sheet(wb, wn, "Notes");
     return wb;
   }
-  function buildCSV(res) {
-    var esc = function (v) {
-      if (v === null || v === undefined) return "";
-      var s = String(v);
+  function buildCSV(res, sel) {
+    var v = viewOf(res, sel);
+    var esc = function (x) {
+      if (x === null || x === undefined) return "";
+      var s = String(x);
       return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     };
-    return "\ufeff" + [res.head].concat(res.rows).map(function (r) { return r.map(esc).join(","); }).join("\r\n");
+    return "\ufeff" + [v.head].concat(v.rows).map(function (r) { return r.map(esc).join(","); }).join("\r\n");
   }
 
   var api = { checkCoord: checkCoord, numsFromLine: numsFromLine, normSU: normSU, normTPU: normTPU, locate: locate,
     matchCoord: matchCoord, matchSU: matchSU, matchTPU: matchTPU, buildRow: buildRow, buildHead: buildHead,
-    parseLookup: parseLookup, buildWorkbook: buildWorkbook, buildCSV: buildCSV, data: data, HK1980: HK1980 };
+    parseLookup: parseLookup, buildWorkbook: buildWorkbook, buildCSV: buildCSV, outputColumns: outputColumns, viewOf: viewOf, parseRemarks: parseRemarks, remarks: remarks, EXACT: EXACT, data: data, HK1980: HK1980 };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
 
   /* ================= UI ================= */
   var $ = function (id) { return document.getElementById(id); };
-  var state = { mode: "coord", system: "wgs84", source: "paste", file: null, last: null };
+  var state = { mode: "coord", system: "wgs84", source: "paste", file: null, last: null, sel: {} };
+  var rx = {};
 
   var TEXT = {
     coord: {
-      wgs84: { a: "Latitude", b: "Longitude", ex: "22.2819, 114.1586\n22.3193, 114.1694\n22.3964, 114.1095\n22.3133, 114.2655",
-        hint: "One point per line: <b>latitude, longitude</b> in decimal degrees (e.g. <code>22.3193, 114.1694</code>). Commas, tabs or spaces may separate the values." },
-      hk1980: { a: "Northing", b: "Easting", ex: "815892, 834385\n820033, 835498\n828572, 829330\n819371, 845399",
-        hint: "One point per line: <b>northing, easting</b> in metres (e.g. <code>820033, 835498</code>). Commas, tabs or spaces may separate the values." }
+      wgs84: { a: "Latitude", b: "Longitude", ex: "22.2853, 114.1588\n22.2793, 114.1613\n22.2759, 114.1503\n22.3033, 114.1602\n22.2945, 114.1727", exNote: "Example shown: IFC, Bank of China Tower, Peak Tower, ICC and Hong Kong Space Museum.",
+        hint: "One point per line: <b>latitude, longitude</b> in decimal degrees (e.g. <code>22.2853, 114.1588</code>). Commas, tabs or spaces may separate the values." },
+      hk1980: { a: "Northing", b: "Easting", ex: "816268, 834405\n815604, 834663\n815227, 833529\n818261, 834550\n817287, 835838", exNote: "Example shown: IFC, Bank of China Tower, Peak Tower, ICC and Hong Kong Space Museum.",
+        hint: "One point per line: <b>northing, easting</b> in metres (e.g. <code>816268, 834405</code>). Commas, tabs or spaces may separate the values." }
     },
     su: { a: "SU code", ex: "11101\n111/02\n113/24\n999/99", hint: "One SU code per line, as <code>11101</code> or <code>111/01</code>." },
     tpu: { a: "TPU code", ex: "111\n212\n652\n999", hint: "One 3-digit TPU code per line (e.g. <code>111</code>)." }
@@ -322,13 +372,16 @@
     document.querySelectorAll(".stepnum").forEach(function (n, i) {
       n.textContent = state.mode === "coord" ? i + 1 : Math.max(i, 1);
     });
-    $("out-note").textContent = OUT_NOTE[state.mode];
+    $("out-note").textContent = (rx["output." + state.mode] || [OUT_NOTE[state.mode]]).join(" ");
     document.querySelectorAll("input[name=system]").forEach(function (r) { r.checked = r.value === state.system; r.closest(".choice").classList.toggle("on", r.checked); });
     document.querySelectorAll("input[name=source]").forEach(function (r) { r.checked = r.value === state.source; r.closest(".choice").classList.toggle("on", r.checked); });
     $("paste-box").classList.toggle("hidden", state.source !== "paste");
     $("upload-box").classList.toggle("hidden", state.source !== "upload");
     $("paste-hint").innerHTML = t.hint;
-    $("input").placeholder = t.ex.split("\n").slice(0, 2).join("\n");
+    $("input").placeholder = t.ex;
+    $("ex-note").textContent = t.exNote ? t.exNote + " Start typing or paste to replace it." : "The example above disappears once text is entered.";
+    $("mode-title").textContent = { coord: "Coordinates lookup", su: "Subunit (SU) lookup", tpu: "Tertiary Planning Unit (TPU) lookup" }[state.mode];
+    checkLookup();
     $("col-b-wrap").classList.toggle("hidden", state.mode !== "coord");
     $("col-a-label").textContent = t.a + " column";
     $("col-b-label").textContent = (t.b || "") + " column";
@@ -341,6 +394,7 @@
     $("step-results").classList.add("hidden");
     $("dl-xlsx").disabled = true; $("dl-csv").disabled = true;
     setStatus("");
+    if (!$("run").disabled) $("progress").classList.add("hidden");
   }
   function setStatus(t, bad) { var s = $("status"); s.textContent = t; s.classList.toggle("bad", !!bad); }
 
@@ -393,12 +447,14 @@
   function getJSON(path) {
     return fetch(path).then(function (r) { if (!r.ok) throw new Error(path + " (" + r.status + ")"); return r.json(); });
   }
-  function ensureData(mode) {
-    var jobs = [];
-    if (!data.units) jobs.push(getJSON("data/units.json").then(function (d) { data.units = d; }));
+  function ensureData(mode, onProg) {
+    var jobs = [], total = 0, done = 0;
+    function tick() { done++; if (onProg) onProg(total ? done / total : 1); }
+    function load(path) { total++; return getJSON(path).then(function (d) { tick(); return d; }); }
+    if (!data.units) jobs.push(load("data/units.json").then(function (d) { data.units = d; }));
     if (mode === "coord" && !data.geom.dc) jobs.push(getJSON("data/manifest.json").then(function (man) {
       return Promise.all(GEO_LEVELS.map(function (l) {
-        return Promise.all(man[l].map(function (fn) { return getJSON("data/" + fn); })).then(function (parts) {
+        return Promise.all(man[l].map(function (fn) { return load("data/" + fn); })).then(function (parts) {
           data.geom[l] = [].concat.apply([], parts);
         });
       }));
@@ -413,6 +469,38 @@
       if (mode === "su" && !data.lookup.hasSU) throw new Error("LOOKUP_SU");
       if (mode === "tpu" && !data.lookup.hasTPU) throw new Error("LOOKUP_TPU");
     });
+  }
+
+  /* Banner on the SU and TPU tabs when the lookup table has not been added yet. */
+  var lookupState = null;
+  function checkLookup() {
+    var box = $("lookup-alert");
+    if (state.mode === "coord") { box.classList.add("hidden"); return; }
+    var show = function (ok) {
+      lookupState = ok;
+      if (state.mode === "coord") return;
+      box.textContent = "The SU/TPU lookup table (docs/data/lookup_table.xlsx) has not been added yet, so this tab cannot return results until it is supplied.";
+      box.classList.toggle("hidden", ok);
+    };
+    if (lookupState !== null) { show(lookupState); return; }
+    fetch("data/lookup_table.xlsx", { method: "HEAD" }).then(function (r) { show(r.ok); }).catch(function () { show(false); });
+  }
+
+  /* ---- progress bar ---- */
+  var prog = { t0: 0 };
+  function fmtTime(s) {
+    s = Math.max(0, Math.round(s));
+    return s < 60 ? s + " s" : Math.floor(s / 60) + " min " + (s % 60) + " s";
+  }
+  function setProgress(frac, phase) {
+    frac = Math.min(1, Math.max(0, frac));
+    var pct = Math.round(frac * 100), el = (Date.now() - prog.t0) / 1000;
+    $("progress").classList.remove("hidden");
+    $("bar-fill").style.width = pct + "%";
+    $("pct").textContent = pct + "%";
+    $("phase").textContent = phase || "";
+    $("eta").textContent = pct >= 100 ? "Completed in " + fmtTime(el) :
+      (frac > 0.03 && el > 1 ? "Estimated time remaining: " + fmtTime(el / frac * (1 - frac)) : "Estimating time remaining…");
   }
 
   /* ---- collect records ---- */
@@ -438,7 +526,7 @@
         recs.push({ orig: orig, a: r[ca], b: state.mode === "coord" ? r[cb] : null });
       });
     }
-    if (!recs.length) return { error: state.source === "paste" ? "Paste at least one line." : "The file has no data rows." };
+    if (!recs.length) return { error: state.source === "paste" ? "Paste at least one line before running (the grey example is only a guide)." : "The file has no data rows." };
     return { recs: recs, inHead: inHead };
   }
 
@@ -448,28 +536,63 @@
     if (c.error) { setStatus(c.error, true); return; }
     var mode = state.mode, system = state.system;
     $("run").disabled = true; clearResults();
-    setStatus(mode === "coord" && !data.geom.dc ? "Loading boundaries (first run only)…" : "Running…");
-    ensureData(mode).then(function () {
-      var head = buildHead(mode, c.inHead), rows = [], i = 0;
+    prog.t0 = Date.now();
+    var needLoad = mode === "coord" ? !data.geom.dc : (!data.units || !data.lookup);
+    var loadShare = needLoad ? 0.5 : 0;
+    setStatus("");
+    setProgress(0, needLoad ? "Loading boundaries (first run only)…" : "Matching…");
+    ensureData(mode, function (f) { setProgress(f * loadShare, "Loading reference data…"); }).then(function () {
+      var head = buildHead(mode, c.inHead), rows = [], i = 0, n = c.recs.length;
+      setProgress(loadShare, "Matching " + n + " record" + (n === 1 ? "" : "s") + "…");
       (function batch() {
-        var end = Math.min(i + 400, c.recs.length);
+        var end = Math.min(i + 200, n);
         for (; i < end; i++) rows.push(buildRow(mode, c.recs[i], system));
-        if (i < c.recs.length) { setStatus("Matching… " + i + " of " + c.recs.length); setTimeout(batch, 0); return; }
+        setProgress(loadShare + (1 - loadShare) * (i / n), "Matching… " + i + " of " + n);
+        if (i < n) { setTimeout(batch, 0); return; }
         state.last = { mode: mode, head: head, rows: rows, inCols: c.inHead.length, modeLabel: MODE_LABEL[mode] +
           (mode === "coord" ? (system === "wgs84" ? " – Latitude and longitude (WGS84)" : " – Northing and Easting (HK1980)") : "") };
         render(state.last);
-        setStatus("");
-        $("run").disabled = false; $("dl-xlsx").disabled = false; $("dl-csv").disabled = false;
+        setProgress(1, "Done");
+        $("run").disabled = false;
       })();
     }).catch(function (e) {
       var msg = e.message === "LOOKUP" ? "The SU/TPU lookup table has not been added yet (docs/data/lookup_table.xlsx)." :
         e.message === "LOOKUP_SU" ? "The lookup table has no Subunit column." :
         e.message === "LOOKUP_TPU" ? "The lookup table has no Tertiary Planning Unit column with STPUG/LTPUG columns." :
-        "Failed to load reference data: " + e.message;
+        "Failed to run the lookup: " + e.message;
+      $("progress").classList.add("hidden");
       setStatus(msg, true); $("run").disabled = false;
     });
   }
 
+  function curSel() {
+    var m = state.last ? state.last.mode : state.mode;
+    if (!state.sel[m]) { state.sel[m] = {}; MODE_LEVELS[m].forEach(function (l) { state.sel[m][l] = true; }); }
+    return state.sel[m];
+  }
+  function fmtCell(c, v) {
+    if (v === null || v === undefined || v === "") return "";
+    if (c.type === "dec" && typeof v === "number") return (v * 100).toFixed(1) + "%";
+    if (c.type === "mean" && typeof v === "number") return v.toFixed(1);
+    return v;
+  }
+  function renderTable() {
+    var res = state.last, si = res.inCols, sel = curSel();
+    var v = viewOf(res, sel);
+    var html = "<thead><tr>" + v.head.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") + "</tr></thead><tbody>";
+    v.rows.slice(0, 50).forEach(function (r) {
+      html += "<tr>" + r.map(function (x, i) {
+        var s = String(x === null ? "" : x);
+        var cls = i === si ? (/^Matched/.test(s) ? "ok" : /^Partly/.test(s) ? "mid" : "bad") : "";
+        return "<td" + (cls ? ' class="' + cls + '"' : "") + ">" + esc(fmtCell(v.cols[i], x)) + "</td>";
+      }).join("") + "</tr>";
+    });
+    $("preview").innerHTML = html + "</tbody>";
+    var any = MODE_LEVELS[res.mode].some(function (l) { return sel[l]; });
+    $("dl-xlsx").disabled = !any; $("dl-csv").disabled = !any;
+    $("preview-note").textContent = any ? (res.rows.length > 50 ? "Showing the first 50 of " + res.rows.length + " rows. " : "") + "The download contains all rows and the same columns as the table above."
+      : "Select at least one geographical level.";
+  }
   function render(res) {
     var si = res.inCols;
     var ok = 0, part = 0;
@@ -480,22 +603,14 @@
       '<span class="chip good">Matched <b>' + ok + '</b></span>' +
       (part ? '<span class="chip mid">Partly matched <b>' + part + '</b></span>' : "") +
       '<span class="chip ' + (fail ? "badc" : "") + '">Not matched <b>' + fail + '</b></span>';
-    var show = [];
-    res.head.forEach(function (h, i) {
-      if (i < si) { if (i < 3) show.push(i); return; }
-      if (!/ D\d| study |Chinese|Latitude|Longitude|Northing|Easting/.test(h)) show.push(i);
+    var sel = curSel();
+    $("level-boxes").innerHTML = MODE_LEVELS[res.mode].map(function (l) {
+      return '<label><input type="checkbox" data-level="' + l + '"' + (sel[l] ? " checked" : "") + '> ' + LEVEL_LABEL[l] + '</label>';
+    }).join("");
+    $("level-boxes").querySelectorAll("input").forEach(function (cb) {
+      cb.addEventListener("change", function () { sel[cb.dataset.level] = cb.checked; renderTable(); });
     });
-    var html = "<thead><tr>" + show.map(function (i) { return "<th>" + esc(res.head[i]) + "</th>"; }).join("") + "</tr></thead><tbody>";
-    res.rows.slice(0, 50).forEach(function (r) {
-      html += "<tr>" + show.map(function (i) {
-        var v = r[i] === null || r[i] === undefined ? "" : r[i];
-        var cls = i === si ? (/^Matched/.test(String(v)) ? "ok" : /^Partly/.test(String(v)) ? "mid" : "bad") : "";
-        return "<td" + (cls ? ' class="' + cls + '"' : "") + ">" + esc(v) + "</td>";
-      }).join("") + "</tr>";
-    });
-    $("preview").innerHTML = html + "</tbody>";
-    $("preview-note").textContent = (res.rows.length > 50 ? "Showing the first 50 of " + res.rows.length + " rows. " : "") +
-      "The download contains all rows, plus study population, study households and the D1–D10 decile distribution for each unit.";
+    renderTable();
     $("step-results").classList.remove("hidden");
     $("step-results").scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -515,9 +630,11 @@
   document.querySelectorAll("input[name=source]").forEach(function (r) {
     r.addEventListener("change", function () { state.source = r.value; refresh(); });
   });
-  $("example").addEventListener("click", function () { $("input").value = txt().ex; });
-  $("clear").addEventListener("click", function () { $("input").value = ""; clearResults(); });
-  $("file").addEventListener("change", function (e) { if (e.target.files[0]) readFile(e.target.files[0]); });
+  $("file").addEventListener("change", function (e) { if (e.target.files[0]) { readFile(e.target.files[0]); } });
+  $("pick").addEventListener("click", function (e) { e.stopPropagation(); $("file").click(); });
+  $("drop").addEventListener("click", function () { $("file").click(); });
+  $("drop").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } });
+  $("file").addEventListener("click", function (e) { e.stopPropagation(); });
   var drop = $("drop");
   ["dragenter", "dragover"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("over"); }); });
   ["dragleave", "drop"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("over"); }); });
@@ -527,15 +644,25 @@
   $("col-b").addEventListener("change", clearResults);
   $("run").addEventListener("click", run);
   $("dl-xlsx").addEventListener("click", function () {
-    if (state.last) root.XLSX.writeFile(buildWorkbook(state.last), fileBase() + ".xlsx");
+    if (state.last) root.XLSX.writeFile(buildWorkbook(state.last, curSel()), fileBase() + ".xlsx");
   });
   $("dl-csv").addEventListener("click", function () {
     if (!state.last) return;
-    var blob = new Blob([buildCSV(state.last)], { type: "text/csv;charset=utf-8" });
+    var blob = new Blob([buildCSV(state.last, curSel())], { type: "text/csv;charset=utf-8" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = fileBase() + ".csv";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   });
   refresh();
+  fetch("content/remarks.txt?ts=" + Date.now(), { cache: "no-store" }).then(function (r) {
+    if (!r.ok) throw new Error("remarks"); return r.text();
+  }).then(function (t) {
+    rx = parseRemarks(t);
+    if (rx.notes && rx.notes.length) remarks.notes = rx.notes;
+    if (rx.intro) $("intro-main").textContent = rx.intro.join(" ");
+    if (rx.privacy) $("privacy").textContent = rx.privacy.join(" ");
+    if (rx.footer) $("footer").textContent = rx.footer.join(" ");
+    $("out-note").textContent = (rx["output." + state.mode] || [OUT_NOTE[state.mode]]).join(" ");
+  }).catch(function () { /* built-in texts stay */ });
 })(typeof window !== "undefined" ? window : globalThis);

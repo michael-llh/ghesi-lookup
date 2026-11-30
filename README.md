@@ -75,3 +75,7 @@ Only needed if the source data change. With Python 3.10+:
 pip install pandas openpyxl geopandas shapely pyogrio
 python tools/build_data.py --src "<GHESI project folder>" --out docs/data
 ```
+
+## Editing the texts on the website
+
+The introduction, privacy statement, output notes, footer and the Notes sheet of the Excel download are read from `docs/content/remarks.txt`. Editing that file and pushing it to GitHub changes the website; no other file needs to be touched.
