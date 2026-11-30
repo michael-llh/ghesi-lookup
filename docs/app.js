@@ -379,6 +379,8 @@
     document.querySelectorAll(".tab").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.mode === state.mode ? "true" : "false"); });
     $("step-system").classList.toggle("hidden", state.mode !== "coord");
     $("out-note").textContent = (rx["output." + state.mode] || [OUT_NOTE[state.mode]]).join(" ");
+    var intro = rx["intro." + state.mode] || rx.intro; /* intro per tab; [intro] is the fallback */
+    if (intro) $("intro-main").textContent = intro.join(" ");
     document.querySelectorAll("input[name=system]").forEach(function (r) { r.checked = r.value === state.system; r.closest(".choice").classList.toggle("on", r.checked); });
     document.querySelectorAll("input[name=source]").forEach(function (r) { r.checked = r.value === state.source; r.closest(".choice").classList.toggle("on", r.checked); });
     $("paste-box").classList.toggle("off", state.source !== "paste");
@@ -673,9 +675,10 @@
     rx = parseRemarks(t);
     if (rx.notes && rx.notes.length) remarks.notes = rx.notes;
     if (rx.levels) rx.levels.forEach(function (p) { /* checkbox names: ABBREVIATION | Full name */
-      var k = p[0].toLowerCase(); if (LEVEL_FULL[k] !== undefined && p[1]) LEVEL_FULL[k] = p[1];
+      var k = p[0].toLowerCase(); if (k === "dcd") k = "dc"; /* DCD is accepted as the abbreviation of DC */
+      if (LEVEL_FULL[k] !== undefined && p[1]) { LEVEL_FULL[k] = p[1]; LEVEL_LABEL[k] = p[0].trim(); }
     });
-    if (rx.intro) $("intro-main").textContent = rx.intro.join(" ");
+    refresh();
     if (rx.privacy) $("privacy").textContent = rx.privacy.join(" ");
     if (rx.footer) $("footer").textContent = rx.footer.join(" ");
     $("out-note").textContent = (rx["output." + state.mode] || [OUT_NOTE[state.mode]]).join(" ");
