@@ -23,7 +23,7 @@ Output: Small Subunit Group (SSUG) and Large Subunit Group (LSUG).
 Output: Small Tertiary Planning Unit Group (STPUG) and Large Tertiary Planning Unit Group (LTPUG).
 
 [footer]
-Source: GHESI 2021 data download files. Latitude and longitude (WGS84) are converted to HK1980 Grid (EPSG:2326) with a 7-parameter transformation. Points are matched to the unsimplified SSUG, LSUG, STPUG, LTPUG and District Council district boundaries. SU and TPU codes are matched through the GHESI lookup table.
+Source: GHESI 2021 data download files. Latitude and longitude (WGS84) are converted to HK1980 Grid (EPSG:2326) with the seven-parameter (Helmert) datum transformation used by EPSG and PROJ. Points are matched to the unsimplified SSUG, LSUG, STPUG, LTPUG and District Council district boundaries. SU and TPU codes are matched through the GHESI lookup table.
 
 # Notes sheet of the Excel download: one line per row, as  Term | Description
 [notes]

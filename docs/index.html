@@ -21,7 +21,7 @@
   .wrap { width:min(1242px, calc(100% - 32px)); margin:0 auto; }
   .masthead-inner { position:relative; height:102px; }
   .logo-img { position:absolute; left:0; top:25px; width:52px; height:52px; display:block; }
-  .brand { position:absolute; left:73px; top:22px; width:660px; max-width:calc(100% - 73px); font-family:Arial, sans-serif; font-weight:600; }
+  .brand { position:absolute; left:73px; top:22px; width:820px; max-width:calc(100% - 73px); font-family:Arial, sans-serif; font-weight:600; }
   .brand h1 { margin:0; font-size:20px; line-height:24px; font-weight:600; color:var(--title); }
   .brand h1 .big { font-size:28px; line-height:33.6px; }
   .brand h1 small { font-size:20px; line-height:24px; font-weight:600; }
@@ -100,6 +100,11 @@
   .levels legend { font-weight:700; font-size:13.5px; color:var(--title); padding:0 6px; }
   .levels label { display:inline-flex; align-items:center; gap:6px; margin:4px 18px 4px 0; cursor:pointer; }
   .levels input { accent-color:var(--primary); width:16px; height:16px; }
+  .stack { display:grid; }
+  .stack > .panel { grid-area:1 / 1; display:flex; flex-direction:column; }
+  .stack > .panel.off { visibility:hidden; }
+  .stack .drop { flex:1; height:auto; min-height:240px; margin-top:4px; }
+  .stack .note { margin:8px 0 0; }
   .note { color:var(--muted); font-size:13px; margin:8px 0 0; }
   .downloads { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
   footer { width:min(1242px, calc(100% - 32px)); margin:0 auto; padding:0 0 30px; color:var(--muted); font-size:12.5px; }
@@ -130,7 +135,7 @@
   <div class="alert hidden" id="lookup-alert"></div>
 
   <section class="step" id="step-system">
-    <h2 class="step-h"><span class="stepnum">1</span>Select the coordinate system</h2>
+    <h2 class="step-h"><span class="stepnum">1</span>Choose a coordinate system</h2>
     <div class="choices">
       <label class="choice"><input type="radio" name="system" value="wgs84" checked>
         <div><b>Latitude and longitude (WGS84)</b><span>Decimal degrees, e.g. 22.2853, 114.1588</span></div></label>
@@ -140,7 +145,7 @@
   </section>
 
   <section class="step">
-    <h2 class="step-h"><span class="stepnum">2</span>Provide the data</h2>
+    <h2 class="step-h"><span class="stepnum">2</span>Import your data</h2>
     <div class="choices">
       <label class="choice"><input type="radio" name="source" value="paste" checked>
         <div><b>Paste a list</b><span>Copy from Excel or type one record per line</span></div></label>
@@ -148,32 +153,37 @@
         <div><b>Upload a file</b><span>Excel (.xlsx, .xls) or CSV; the original columns are kept in the output</span></div></label>
     </div>
 
-    <div id="paste-box" style="margin-top:14px">
-      <p class="help" id="paste-hint"></p>
-      <textarea id="input" spellcheck="false" aria-label="Pasted list"></textarea>
-      <p class="note" id="ex-note"></p>
-    </div>
-
-    <div id="upload-box" class="hidden" style="margin-top:14px">
-      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a file or drop it here">
-        <div class="drop-icon" aria-hidden="true">&#8679;</div>
-        <div class="drop-main">Drag and drop an Excel or CSV file here</div>
-        <div class="drop-or">or</div>
-        <button class="btn primary" id="pick" type="button">Choose file</button>
-        <div class="drop-sub">.xlsx, .xls or .csv &middot; the first row must contain column headings</div>
-        <input type="file" id="file" accept=".xlsx,.xls,.csv,text/csv" class="visually-hidden" tabindex="-1">
+    <div class="stack" style="margin-top:14px">
+      <div id="paste-box" class="panel">
+        <p class="help" id="paste-hint"></p>
+        <textarea id="input" spellcheck="false" aria-label="Pasted list"></textarea>
+        <p class="note" id="ex-note"></p>
       </div>
-      <div id="file-detail" class="hidden">
-        <p class="filemeta"><b id="file-name"></b> · <span id="file-rows"></span></p>
-        <div class="fields">
-          <div class="field" id="sheet-wrap"><label for="sheet">Sheet</label><select id="sheet"></select></div>
-          <div class="field"><label for="col-a" id="col-a-label">Column</label><select id="col-a"></select></div>
-          <div class="field" id="col-b-wrap"><label for="col-b" id="col-b-label">Column</label><select id="col-b"></select></div>
+      <div id="upload-box" class="panel off" aria-hidden="true">
+        <p class="help" id="upload-hint">Upload an Excel (.xlsx, .xls) or CSV file. The first row must contain column headings.</p>
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a file or drop it here">
+          <div class="drop-icon" aria-hidden="true">&#8679;</div>
+          <div class="drop-main">Drag and drop an Excel or CSV file here</div>
+          <div class="drop-or">or</div>
+          <button class="btn primary" id="pick" type="button">Choose file</button>
+          <div class="drop-sub" id="drop-sub">.xlsx, .xls or .csv</div>
+          <input type="file" id="file" accept=".xlsx,.xls,.csv,text/csv" class="visually-hidden" tabindex="-1">
         </div>
-        <p class="note">First rows of the file:</p>
-        <div class="tablewrap" style="max-height:160px"><table id="file-preview"></table></div>
+        <p class="note">The original columns are kept in the output.</p>
       </div>
     </div>
+  </section>
+
+  <section class="step hidden" id="step-cols">
+    <h2 class="step-h"><span class="stepnum">3</span>Match the columns</h2>
+    <p class="filemeta" style="margin-top:0"><b id="file-name"></b> · <span id="file-rows"></span></p>
+    <div class="fields">
+      <div class="field" id="sheet-wrap"><label for="sheet">Sheet</label><select id="sheet"></select></div>
+      <div class="field"><label for="col-a" id="col-a-label">Column</label><select id="col-a"></select></div>
+      <div class="field" id="col-b-wrap"><label for="col-b" id="col-b-label">Column</label><select id="col-b"></select></div>
+    </div>
+    <p class="note">First rows of the file:</p>
+    <div class="tablewrap" style="max-height:160px"><table id="file-preview"></table></div>
   </section>
 
   <section class="step">
@@ -191,8 +201,8 @@
   <section class="step hidden" id="step-results">
     <h2 class="step-h"><span class="stepnum">4</span>Review and download the results</h2>
     <div class="chips" id="chips"></div>
-    <fieldset class="levels" id="levels"><legend>Geographical levels to show and export</legend><div id="level-boxes"></div>
-      <p class="note" style="margin-top:6px">For each level selected, the matched unit, the frequency distribution of study households by decile (1st to 10th) and the mean GHESI decile are shown.</p></fieldset>
+    <fieldset class="levels" id="levels"><legend>Select results at the desired level of geographical units</legend><div id="level-boxes"></div>
+      <p class="note" style="margin-top:6px">More than one level may be selected. For each level selected, the matched geographical unit, the frequency distribution of study households by decile (1st to 10th) and the mean GHESI decile are shown.</p></fieldset>
     <div class="tablewrap"><table id="preview"></table></div>
     <p class="note" id="preview-note"></p>
     <div class="downloads">
@@ -201,7 +211,7 @@
     </div>
   </section>
 </main>
-<footer id="footer">Source: GHESI 2021 data download files. Latitude and longitude (WGS84) are converted to HK1980 Grid (EPSG:2326) with a 7-parameter transformation. Points are matched to the unsimplified SSUG, LSUG, STPUG, LTPUG and District Council district boundaries. SU and TPU codes are matched through the GHESI lookup table.</footer>
+<footer id="footer">Source: GHESI 2021 data download files. Latitude and longitude (WGS84) are converted to HK1980 Grid (EPSG:2326) with the seven-parameter (Helmert) datum transformation used by EPSG and PROJ. Points are matched to the unsimplified SSUG, LSUG, STPUG, LTPUG and District Council district boundaries. SU and TPU codes are matched through the GHESI lookup table.</footer>
 <script src="lib/proj4.js?v=5"></script>
 <script src="lib/xlsx.full.min.js?v=5"></script>
 <script src="app.js?v=5"></script>

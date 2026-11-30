@@ -8,6 +8,7 @@
 
   var GEO_LEVELS = ["ssug", "lsug", "stpug", "ltpug", "dc"];
   var LEVEL_LABEL = { ssug: "SSUG", lsug: "LSUG", stpug: "STPUG", ltpug: "LTPUG", dc: "DC" };
+  var LEVEL_FULL = { ssug: "Small Subunit Group", lsug: "Large Subunit Group", stpug: "Small Tertiary Planning Unit Group", ltpug: "Large Tertiary Planning Unit Group", dc: "District Council district" };
   var DECILE_LABEL = ["D1 (most well-off)", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10 (least well-off)"];
   var MODE_LEVELS = { coord: GEO_LEVELS, su: ["ssug", "lsug"], tpu: ["stpug", "ltpug"] };
 
@@ -161,9 +162,9 @@
   }
 
   function leadHead(mode) {
-    if (mode === "coord") return ["GHESI status", "Latitude (WGS84)", "Longitude (WGS84)", "Northing (HK1980)", "Easting (HK1980)"];
-    if (mode === "su") return ["GHESI status", "SU", "Name of SU"];
-    return ["GHESI status", "TPU"];
+    if (mode === "coord") return ["Status", "Latitude (WGS84)", "Longitude (WGS84)", "Northing (HK1980)", "Easting (HK1980)"];
+    if (mode === "su") return ["Status", "SU", "Name of SU"];
+    return ["Status", "TPU"];
   }
 
   /* records: [{orig: [...cells], a: value, b: value}] ; inHead: original headers */
@@ -365,18 +366,27 @@
   function txt() { return state.mode === "coord" ? TEXT.coord[state.system] : TEXT[state.mode]; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
+  function renumber() {
+    var n = 0;
+    document.querySelectorAll("main .step").forEach(function (s) {
+      if (s.classList.contains("hidden")) return;
+      s.querySelector(".stepnum").textContent = ++n;
+    });
+  }
+
   function refresh() {
     var t = txt();
     document.querySelectorAll(".tab").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.mode === state.mode ? "true" : "false"); });
     $("step-system").classList.toggle("hidden", state.mode !== "coord");
-    document.querySelectorAll(".stepnum").forEach(function (n, i) {
-      n.textContent = state.mode === "coord" ? i + 1 : Math.max(i, 1);
-    });
     $("out-note").textContent = (rx["output." + state.mode] || [OUT_NOTE[state.mode]]).join(" ");
     document.querySelectorAll("input[name=system]").forEach(function (r) { r.checked = r.value === state.system; r.closest(".choice").classList.toggle("on", r.checked); });
     document.querySelectorAll("input[name=source]").forEach(function (r) { r.checked = r.value === state.source; r.closest(".choice").classList.toggle("on", r.checked); });
-    $("paste-box").classList.toggle("hidden", state.source !== "paste");
-    $("upload-box").classList.toggle("hidden", state.source !== "upload");
+    $("paste-box").classList.toggle("off", state.source !== "paste");
+    $("paste-box").setAttribute("aria-hidden", state.source !== "paste");
+    $("upload-box").classList.toggle("off", state.source !== "upload");
+    $("upload-box").setAttribute("aria-hidden", state.source !== "upload");
+    $("step-cols").classList.toggle("hidden", !(state.source === "upload" && state.file));
+    renumber();
     $("paste-hint").innerHTML = t.hint;
     $("input").placeholder = t.ex;
     $("ex-note").textContent = t.exNote ? t.exNote + " Start typing or paste to replace it." : "The example above disappears once text is entered.";
@@ -391,7 +401,7 @@
 
   function clearResults() {
     state.last = null;
-    $("step-results").classList.add("hidden");
+    $("step-results").classList.add("hidden"); renumber();
     $("dl-xlsx").disabled = true; $("dl-csv").disabled = true;
     setStatus("");
     if (!$("run").disabled) $("progress").classList.add("hidden");
@@ -408,7 +418,9 @@
         $("file-name").textContent = file.name;
         $("sheet").innerHTML = wb.SheetNames.map(function (s) { return "<option>" + esc(s) + "</option>"; }).join("");
         $("sheet-wrap").classList.toggle("hidden", wb.SheetNames.length < 2);
-        $("file-detail").classList.remove("hidden");
+        $("drop-sub").textContent = "Selected: " + file.name;
+        $("step-cols").classList.remove("hidden");
+        renumber();
         fillColumns();
         clearResults();
       } catch (err) { setStatus("The file could not be read: " + err.message, true); }
@@ -604,14 +616,14 @@
       (part ? '<span class="chip mid">Partly matched <b>' + part + '</b></span>' : "") +
       '<span class="chip ' + (fail ? "badc" : "") + '">Not matched <b>' + fail + '</b></span>';
     var sel = curSel();
-    $("level-boxes").innerHTML = MODE_LEVELS[res.mode].map(function (l) {
-      return '<label><input type="checkbox" data-level="' + l + '"' + (sel[l] ? " checked" : "") + '> ' + LEVEL_LABEL[l] + '</label>';
+    $("level-boxes").innerHTML = MODE_LEVELS[res.mode].slice().reverse().map(function (l) {
+      return '<label><input type="checkbox" data-level="' + l + '"' + (sel[l] ? " checked" : "") + '> ' + LEVEL_FULL[l] + ' (' + LEVEL_LABEL[l] + ')</label>';
     }).join("");
     $("level-boxes").querySelectorAll("input").forEach(function (cb) {
       cb.addEventListener("change", function () { sel[cb.dataset.level] = cb.checked; renderTable(); });
     });
     renderTable();
-    $("step-results").classList.remove("hidden");
+    $("step-results").classList.remove("hidden"); renumber();
     $("step-results").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 

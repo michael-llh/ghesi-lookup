@@ -79,3 +79,7 @@ python tools/build_data.py --src "<GHESI project folder>" --out docs/data
 ## Editing the texts on the website
 
 The introduction, privacy statement, output notes, footer and the Notes sheet of the Excel download are read from `docs/content/remarks.txt`. Editing that file and pushing it to GitHub changes the website; no other file needs to be touched.
+
+## Adding the SU/TPU lookup table
+
+Save the table as `lookup_table.xlsx` (exact file name) in `docs/data/`, then commit and push. Required columns: Subunit, Small Subunit Group, Large Subunit Group; for the TPU tab also Tertiary Planning Unit, Small Tertiary Planning Unit Group and Large Tertiary Planning Unit Group. Group codes must match the codes in the GHESI Data Download file (for example 11324S(A)).
