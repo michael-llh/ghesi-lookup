@@ -26,13 +26,6 @@ docs/                 the web page (published by GitHub Pages)
 tools/build_data.py   rebuilds docs/data from the project files (only needed if the data change)
 ```
 
-## Publishing on GitHub (browser only)
-
-1. On github.com, create a new **Public** repository and tick "Add a README file".
-2. Select **Add file → Upload files**.
-3. Drag the `docs` and `tools` folders and `README.md` from the unzipped folder into the upload box, then select **Commit changes**.
-4. Go to **Settings → Pages**. Set Source to **Deploy from a branch**, Branch to **main**, folder to **/docs**, then select **Save**.
-5. After a few minutes the page is available at `https://<username>.github.io/<repository>/`.
 
 ## Lookup table
 
