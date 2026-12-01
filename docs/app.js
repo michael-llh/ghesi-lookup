@@ -143,7 +143,7 @@
     return {
       status: status, ids: ids,
       cells: [Math.round(lat * 1e6) / 1e6, Math.round(lon * 1e6) / 1e6, Math.round(y * 100) / 100, Math.round(x * 100) / 100,
-        fmtSU(suCode), row ? row.n : null, ids.dc && data.units.dc[ids.dc] ? data.units.dc[ids.dc].n : null] /* mapped Subunit and District for reference */
+        suCode || null, suCode ? fmtSU(suCode) : null, ids.dc && data.units.dc[ids.dc] ? data.units.dc[ids.dc].n : null] /* mapped Subunit and District for reference */
     };
   }
 
@@ -172,7 +172,7 @@
   }
 
   function leadHead(mode) {
-    if (mode === "coord") return ["Status", "Latitude (WGS84)", "Longitude (WGS84)", "Northing (HK1980)", "Easting (HK1980)", "Mapped SU", "Name of mapped SU", "Mapped DCD"];
+    if (mode === "coord") return ["Status", "Latitude (WGS84)", "Longitude (WGS84)", "Northing (HK1980)", "Easting (HK1980)", "Mapped SU (code)", "Mapped SU (name)", "Mapped DCD"];
     if (mode === "su") return ["Status", "SU", "Name of SU"];
     return ["Status", "TPU"];
   }
