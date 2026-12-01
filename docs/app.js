@@ -7,6 +7,7 @@
     "+ellps=intl +towgs84=-162.619,-276.959,-161.764,0.067753,-2.243648,-1.158828,-1.094246 +units=m +no_defs";
 
   var GEO_LEVELS = ["ssug", "lsug", "stpug", "ltpug", "dc"];
+  var MATCH_LAYERS = ["su", "dc"]; /* boundaries matched by point-in-polygon; the four groups come from the lookup table */
   var LEVEL_LABEL = { ssug: "SSUG", lsug: "LSUG", stpug: "STPUG", ltpug: "LTPUG", dc: "DCD" };
   var LEVEL_FULL = { ssug: "Small Subunit Group", lsug: "Large Subunit Group", stpug: "Small Tertiary Planning Unit Group", ltpug: "Large Tertiary Planning Unit Group", dc: "District Council District" };
   var DECILE_LABEL = ["D1 (most well-off)", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10 (least well-off)"];
@@ -126,10 +127,14 @@
     if (system === "wgs84") { lat = c.lat; lon = c.lon; var g = toGrid.forward([lon, lat]); x = g[0]; y = g[1]; }
     else { x = c.e; y = c.n; var w = toWgs.forward([x, y]); lon = w[0]; lat = w[1]; }
     var ids = {}, miss = [];
-    GEO_LEVELS.forEach(function (l) { ids[l] = locate(x, y, data.geom[l]); if (!ids[l]) miss.push(LEVEL_LABEL[l]); });
+    var suCode = locate(x, y, data.geom.su), row = suCode ? data.lookup.su[suCode] : null;
+    ids.dc = locate(x, y, data.geom.dc);
+    ["ssug", "lsug", "stpug", "ltpug"].forEach(function (l) { ids[l] = row ? row[l] : null; });
+    GEO_LEVELS.forEach(function (l) { if (!ids[l]) miss.push(LEVEL_LABEL[l]); });
     var status = miss.length === GEO_LEVELS.length ? "Outside GHESI coverage" :
       miss.length ? "Partly matched (outside " + miss.join(", ") + ")" : "Matched";
     if (c.note) status += " (" + c.note + ")";
+    if (suCode && !row) status += "; Subunit " + suCode + " not found in lookup table";
     status += noHH(ids);
     return {
       status: status, ids: ids,
@@ -281,7 +286,12 @@
             var code = normSU(idStr(r[col.su]));
             if (code) {
               hasSU = true;
+              if (col.tpu === undefined && (col.stpug !== undefined || col.ltpug !== undefined)) { /* TPU = first three digits of the Subunit code */
+                hasTPU = true;
+                tpu[code.slice(0, 3)] = { stpug: col.stpug !== undefined ? idStr(r[col.stpug]) : null, ltpug: col.ltpug !== undefined ? idStr(r[col.ltpug]) : null };
+              }
               su[code] = { n: col.suName !== undefined ? idStr(r[col.suName]) : null,
+                stpug: col.stpug !== undefined ? idStr(r[col.stpug]) : null, ltpug: col.ltpug !== undefined ? idStr(r[col.ltpug]) : null,
                 ssug: col.ssug !== undefined ? idStr(r[col.ssug]) : null,
                 lsug: col.lsug !== undefined ? idStr(r[col.lsug]) : null };
             }
@@ -419,6 +429,13 @@
   function setStatus(t, bad) { var s = $("status"); s.textContent = t; s.classList.toggle("bad", !!bad); }
 
   /* ---- upload ---- */
+  /* A chosen or dropped file is only held by the browser; the Upload button reads it into memory (nothing is sent or stored anywhere). */
+  function selectFile(file) {
+    state.pending = file; state.file = null;
+    $("drop-sub").textContent = "Selected: " + file.name;
+    $("upload-go").classList.remove("hidden"); $("upload-go").disabled = false; $("upload-go").textContent = "Upload";
+    $("step-cols").classList.add("hidden"); renumber(); clearResults(); setStatus("");
+  }
   function readFile(file) {
     var reader = new FileReader();
     reader.onload = function (e) {
@@ -428,12 +445,13 @@
         $("file-name").textContent = file.name;
         $("sheet").innerHTML = wb.SheetNames.map(function (s) { return "<option>" + esc(s) + "</option>"; }).join("");
         $("sheet-wrap").classList.toggle("hidden", wb.SheetNames.length < 2);
-        $("drop-sub").textContent = "Selected: " + file.name;
+        $("drop-sub").textContent = "Uploaded: " + file.name + " (" + Math.max(0, sheetRows().length - 1) + " data rows read)";
+        $("upload-go").classList.add("hidden");
         $("step-cols").classList.remove("hidden");
         renumber();
         fillColumns();
         clearResults();
-      } catch (err) { setStatus("The file could not be read: " + err.message, true); }
+      } catch (err) { setStatus("The file could not be read: " + err.message, true); $("upload-go").disabled = false; $("upload-go").textContent = "Upload"; }
     };
     reader.readAsArrayBuffer(file);
   }
@@ -475,19 +493,20 @@
     function load(path) { total++; return getJSON(path).then(function (d) { tick(); return d; }); }
     if (!data.units) jobs.push(load("data/units.json").then(function (d) { data.units = d; }));
     if (mode === "coord" && !data.geom.dc) jobs.push(getJSON("data/manifest.json").then(function (man) {
-      return Promise.all(GEO_LEVELS.map(function (l) {
+      return Promise.all(MATCH_LAYERS.map(function (l) {
         return Promise.all(man[l].map(function (fn) { return load("data/" + fn); })).then(function (parts) {
           data.geom[l] = [].concat.apply([], parts);
         });
       }));
     }));
-    if (mode !== "coord" && !data.lookup) jobs.push(
+    if (!data.lookup) jobs.push(
       fetch("data/lookup_table.xlsx").then(function (r) {
         if (!r.ok) throw new Error("LOOKUP");
         return r.arrayBuffer();
       }).then(function (buf) { data.lookup = parseLookup(root.XLSX.read(buf, { type: "array" }), root.XLSX); })
     );
     return Promise.all(jobs).then(function () {
+      if (!data.lookup.hasSU) throw new Error("LOOKUP_SU");
       if (mode === "su" && !data.lookup.hasSU) throw new Error("LOOKUP_SU");
       if (mode === "tpu" && !data.lookup.hasTPU) throw new Error("LOOKUP_TPU");
     });
@@ -497,11 +516,9 @@
   var lookupState = null;
   function checkLookup() {
     var box = $("lookup-alert");
-    if (state.mode === "coord") { box.classList.add("hidden"); return; }
     var show = function (ok) {
       lookupState = ok;
-      if (state.mode === "coord") return;
-      box.textContent = "The SU/TPU lookup table (docs/data/lookup_table.xlsx) has not been added yet, so this tab cannot return results until it is supplied.";
+      box.textContent = "The lookup table (docs/data/lookup_table.xlsx) could not be found, so this tab cannot return results.";
       box.classList.toggle("hidden", ok);
     };
     if (lookupState !== null) { show(lookupState); return; }
@@ -559,7 +576,7 @@
     var mode = state.mode, system = state.system;
     $("run").disabled = true; clearResults();
     prog.t0 = Date.now();
-    var needLoad = mode === "coord" ? !data.geom.dc : (!data.units || !data.lookup);
+    var needLoad = !data.units || !data.lookup || (mode === "coord" && !data.geom.dc);
     var loadShare = needLoad ? 0.5 : 0;
     setStatus("");
     setProgress(0, needLoad ? "Loading boundaries (first run only)…" : "Matching…");
@@ -578,9 +595,9 @@
         $("run").disabled = false;
       })();
     }).catch(function (e) {
-      var msg = e.message === "LOOKUP" ? "The SU/TPU lookup table has not been added yet (docs/data/lookup_table.xlsx)." :
+      var msg = e.message === "LOOKUP" ? "The lookup table could not be found (docs/data/lookup_table.xlsx)." :
         e.message === "LOOKUP_SU" ? "The lookup table has no Subunit column." :
-        e.message === "LOOKUP_TPU" ? "The lookup table has no Tertiary Planning Unit column with STPUG/LTPUG columns." :
+        e.message === "LOOKUP_TPU" ? "The lookup table has no Small/Large Tertiary Planning Unit Group columns." :
         "Failed to run the lookup: " + e.message;
       $("progress").classList.add("hidden");
       setStatus(msg, true); $("run").disabled = false;
@@ -652,7 +669,8 @@
   document.querySelectorAll("input[name=source]").forEach(function (r) {
     r.addEventListener("change", function () { state.source = r.value; refresh(); });
   });
-  $("file").addEventListener("change", function (e) { if (e.target.files[0]) { readFile(e.target.files[0]); } });
+  $("file").addEventListener("change", function (e) { if (e.target.files[0]) { selectFile(e.target.files[0]); } });
+  $("upload-go").addEventListener("click", function (e) { e.stopPropagation(); if (state.pending) { $("upload-go").disabled = true; $("upload-go").textContent = "Uploading…"; readFile(state.pending); } });
   $("pick").addEventListener("click", function (e) { e.stopPropagation(); $("file").click(); });
   $("drop").addEventListener("click", function () { $("file").click(); });
   $("drop").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } });
@@ -660,7 +678,7 @@
   var drop = $("drop");
   ["dragenter", "dragover"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("over"); }); });
   ["dragleave", "drop"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("over"); }); });
-  drop.addEventListener("drop", function (e) { if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); });
+  drop.addEventListener("drop", function (e) { if (e.dataTransfer.files[0]) selectFile(e.dataTransfer.files[0]); });
   $("sheet").addEventListener("change", function () { state.file.sheet = $("sheet").value; fillColumns(); clearResults(); });
   $("col-a").addEventListener("change", clearResults);
   $("col-b").addEventListener("change", clearResults);

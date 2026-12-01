@@ -4,11 +4,11 @@ Inputs (from the GHESI project folder, used as supplied):
   Excel Files for Data Download/GHESI_(*).xlsx  GHESI statistics, group IDs and group names (reference)
   Data/Dashboard_*_Selector.xlsx                names of groups with no study households (not listed in the
                                                 Data Download files) and DC codes
-  Shapefiles/{SSUG,LSUG,STPUG,LTPUG}_ADJ_GHES.shp, Shapefiles/DCD_21C.shp   boundaries (HK1980 Grid)
+  Shapefiles/SU_21C.shp, Shapefiles/DCD_21C.shp   boundaries (HK1980 Grid); the four group shapefiles are read only to link IDs
 
 Outputs (docs/data):
   units.json          statistics for every SSUG, LSUG, STPUG, LTPUG and DC, keyed by the Data Download ID
-  <level>_geom_<n>.json   boundaries (split into files under 8 MB)
+  su_geom_<n>.json, dc_geom_<n>.json   boundaries (split into files under 8 MB)
   manifest.json       list of boundary files per level
   (boundaries with original vertices (coordinates rounded to 0.01 m, no simplification)
 
@@ -16,7 +16,7 @@ Some "(A)" groups carry a different ID in the shapefiles from the Data Download 
 listed in a different order (e.g. shapefile 11325S(A) "[113/25] & [113/24]" = 11324S(A) "[113/24] & [113/25]").
 Such polygons are linked to the Data Download ID by matching the set of parts; the polygons are unchanged.
 
-The SU/TPU lookup table is not built here; it is read by the web page from docs/data/lookup_table.xlsx.
+The lookup table (docs/data/lookup_table.xlsx) is not built here; the web page reads it to turn a Subunit into SSUG, LSUG, STPUG and LTPUG.
 
 Usage: python tools/build_data.py --src <project folder> --out docs/data
 """
@@ -134,7 +134,11 @@ def main():
             used.add(cand[0])
             ids.append(cand[0])
         assert len(set(ids)) == len(ids), f"{lvl}: duplicate IDs after linking"
-        write_geom(out, lvl, ids, g.geometry)
+        # boundaries of SSUG/LSUG/STPUG/LTPUG are no longer written: the page matches Subunit polygons and uses the lookup table
+
+    # Subunit boundaries (SU_21C, TPUSU = TPU*100 + Subunit), unsimplified
+    g = gpd.read_file(src / "Shapefiles/SU_21C.shp")
+    write_geom(out, "su", g["TPUSU"].astype(str), g.geometry)
 
     # District Council districts: linked by DC_CODE to the Selector code, then by name to Data Download
     x = pd.read_excel(src / "Excel Files for Data Download/GHESI_(District_Council_District).xlsx", header=None, dtype=object)

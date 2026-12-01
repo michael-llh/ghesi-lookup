@@ -6,7 +6,7 @@ Data can be pasted as a list or uploaded as an Excel (.xlsx, .xls) or CSV file; 
 
 | Input | Output levels | Matching method |
 |---|---|---|
-| Coordinates: Latitude and longitude (WGS84), or Northing and Easting (HK1980) | SSUG, LSUG, STPUG, LTPUG, District Council district | Point-in-polygon on the group and DC boundaries |
+| Coordinates: Latitude and longitude (WGS84), or Northing and Easting (HK1980) | SSUG, LSUG, STPUG, LTPUG, District Council District | Point-in-polygon on the Subunit and DCD boundaries; the four groups come from the lookup table |
 | SU code (`11101` or `111/01`) | SSUG, LSUG | Lookup table |
 | TPU code (`111`) | STPUG, LTPUG | Lookup table |
 
@@ -19,13 +19,10 @@ docs/                 the web page (published by GitHub Pages)
   lib/                proj4.js and SheetJS (bundled, no CDN needed)
   data/
     units.json        GHESI statistics, IDs and names from the Data Download files
-    ssug_geom_1.json ...  SSUG boundaries, split into files under 8 MB
-    lsug_geom_1.json ...  LSUG boundaries (original vertices, no
-    stpug_geom_1.json ... STPUG boundaries  simplification)
-    ltpug_geom_1.json ... LTPUG boundaries
+    su_geom_1.json ...    Subunit (SU_21C) boundaries, split into files under 8 MB (original vertices, no simplification)
+    lookup_table.xlsx     Lookup Table of Geographical Units (Subunit to SSUG, LSUG, STPUG, LTPUG)
     dc_geom_1.json ...    DCD_21C boundaries, as supplied
     manifest.json     list of boundary files
-    lookup_table.xlsx (not included – to be added; see below)
 tools/build_data.py   rebuilds docs/data from the project files (only needed if the data change)
 ```
 
@@ -37,23 +34,9 @@ tools/build_data.py   rebuilds docs/data from the project files (only needed if 
 4. Go to **Settings → Pages**. Set Source to **Deploy from a branch**, Branch to **main**, folder to **/docs**, then select **Save**.
 5. After a few minutes the page is available at `https://<username>.github.io/<repository>/`.
 
-## Adding the lookup table
+## Lookup table
 
-Name the file `lookup_table.xlsx` and upload it into `docs/data` (open the `docs/data` folder on GitHub, then **Add file → Upload files**). The SU and TPU tabs show "Lookup table not yet added" until then.
-
-The page reads every sheet and recognises these column headers (case-insensitive; other columns are ignored):
-
-| Purpose | Accepted headers |
-|---|---|
-| SU code | Subunit, SU |
-| SU name | Name of Subunit |
-| SSUG ID | Small Subunit Group, SSUG |
-| LSUG ID | Large Subunit Group, LSUG |
-| TPU code | Tertiary Planning Unit, TPU |
-| STPUG ID | Small Tertiary Planning Unit Group, STPUG |
-| LTPUG ID | Large Tertiary Planning Unit Group, LTPUG |
-
-SU codes may be `11101` or `111/01`. Group IDs must match the Data Download files (e.g. `11324S(A)`). Group names and statistics in the output are taken from the Data Download files.
+`docs/data/lookup_table.xlsx` is the Lookup Table of Geographical Units. All three tabs read it: a point is matched to its Subunit and District Council District, and SSUG, LSUG, STPUG and LTPUG are taken from the table. To replace it, save the new file under the same name in `docs/data`, keeping the column headings (Subunit, Small Subunit Group, Large Subunit Group, Small Tertiary Planning Unit Group, Large Tertiary Planning Unit Group).
 
 ## Linking from the ArcGIS dashboard
 
@@ -80,6 +63,3 @@ python tools/build_data.py --src "<GHESI project folder>" --out docs/data
 
 The introduction, names beside the level tick boxes, footer and the Notes sheet of the Excel download are read from `docs/content/remarks.txt`. Editing that file and pushing it to GitHub changes the website; no other file needs to be touched.
 
-## Adding the SU/TPU lookup table
-
-Save the table as `lookup_table.xlsx` (exact file name) in `docs/data/`, then commit and push. Required columns: Subunit, Small Subunit Group, Large Subunit Group; for the TPU tab also Tertiary Planning Unit, Small Tertiary Planning Unit Group and Large Tertiary Planning Unit Group. Group codes must match the codes in the GHESI Data Download file (for example 11324S(A)).

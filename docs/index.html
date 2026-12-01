@@ -163,13 +163,14 @@
         <p class="note" id="ex-note"></p>
       </div>
       <div id="upload-box" class="panel off" aria-hidden="true">
-        <p class="help" id="upload-hint">Upload an Excel (.xlsx, .xls) or CSV file. The first row must contain column headings.</p>
+        <p class="help" id="upload-hint">Choose or drop an Excel (.xlsx, .xls) or CSV file, then click Upload. The first row must contain column headings.</p>
         <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a file or drop it here">
           <div class="drop-icon" aria-hidden="true">&#8679;</div>
           <div class="drop-main">Drag and drop an Excel or CSV file here</div>
           <div class="drop-or">or</div>
           <button class="btn primary" id="pick" type="button">Choose file</button>
           <div class="drop-sub" id="drop-sub">.xlsx, .xls or .csv</div>
+          <button class="btn primary hidden" id="upload-go" type="button">Upload</button>
           <input type="file" id="file" accept=".xlsx,.xls,.csv,text/csv" class="visually-hidden" tabindex="-1">
         </div>
         <p class="note">The original columns are kept in the output.</p>
