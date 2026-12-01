@@ -86,7 +86,7 @@
   .btn:disabled { opacity:.45; cursor:not-allowed; }
   .btn.big { padding:11px 30px; font-size:16px; }
   #status { font-size:14px; color:var(--muted); }
-  #status.bad { color:var(--bad); }
+  #status.bad, #unr-status.bad { color:var(--bad); }
 
   .chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
   .chip { background:var(--bg); border:1px solid var(--line); border-radius:16px; padding:4px 12px; font-size:14px; }
@@ -188,6 +188,18 @@
     </div>
     <p class="note">First rows of the file:</p>
     <div class="tablewrap" style="max-height:160px"><table id="file-preview"></table></div>
+  </section>
+
+  <section class="step" id="step-unr">
+    <h2 class="step-h"><span class="stepnum">3</span>Use unrounded figures (optional)</h2>
+    <p class="help" style="margin-top:0">By default, the figures come from the rounded Data Download files. To output unrounded figures instead, choose the unrounded GHESI Excel file (sheets DC, LTPUG, STPUG, LSUG and SSUG), then click Upload. The file stays in the browser.</p>
+    <div class="row" style="margin-top:0">
+      <button class="btn ghost" id="unr-pick" type="button">Choose file</button>
+      <button class="btn primary hidden" id="unr-go" type="button">Upload</button>
+      <button class="btn ghost hidden" id="unr-clear" type="button">Remove</button>
+      <input type="file" id="unr-file" accept=".xlsx,.xls" class="visually-hidden" tabindex="-1">
+    </div>
+    <p class="note" id="unr-status">Not used: the rounded Data Download figures are shown.</p>
   </section>
 
   <section class="step">
