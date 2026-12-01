@@ -773,7 +773,7 @@
       if (v.layer1[q] === null) { r1 += '<th rowspan="2">' + esc(v.layer2[q]) + "</th>"; continue; }
       var q2 = q; while (q2 + 1 < n && v.layer1[q2 + 1] === v.layer1[q]) q2++;
       r1 += '<th class="grp" colspan="' + (q2 - q + 1) + '">' + esc(v.layer1[q]) + "</th>";
-      for (var z = q; z <= q2; z++) r2 += "<th" + (v.cols[z].type === "dec" || v.cols[z].type === "mean" ? ' class="wrapth"' : "") + ">" + esc(v.layer2[z]) + "</th>";
+      for (var z = q; z <= q2; z++) r2 += "<th" + (v.cols[z].type === "mean" ? ' class="wrapth meanth"' : v.cols[z].type === "dec" ? ' class="wrapth"' : "") + ">" + esc(v.layer2[z]) + "</th>";
       q = q2;
     }
     var html = "<thead><tr>" + r1 + "</tr><tr>" + r2 + "</tr></thead><tbody>";
