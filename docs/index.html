@@ -197,7 +197,7 @@
       <div class="drop-icon" aria-hidden="true">&#8679;</div>
       <div class="drop-main">Drag and drop the unrounded Excel file here</div>
       <div class="drop-or">or</div>
-      <button class="btn primary" id="unr-pick" type="button">Choose file</button>
+      <label class="btn primary" id="unr-pick" for="unr-file" style="display:inline-block">Choose file</label>
       <div class="drop-sub" id="unr-sub">.xlsx or .xls</div>
       <button class="btn primary hidden" id="unr-go" type="button">Upload</button>
       <button class="btn ghost hidden" id="unr-clear" type="button">Remove</button>
@@ -234,6 +234,6 @@
 <footer id="footer">Source: GHESI 2021 data download files. Latitude and longitude (WGS84) are converted to HK1980 Grid (EPSG:2326) with the seven-parameter (Helmert) datum transformation used by EPSG and PROJ. Points are matched to the unsimplified SSUG, LSUG, STPUG, LTPUG and District Council District boundaries. SU and TPU codes are matched through the GHESI lookup table.</footer>
 <script src="lib/proj4.js?v=5"></script>
 <script src="lib/xlsx.full.min.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

@@ -714,8 +714,9 @@
     unrPending = f; $("unr-go").classList.remove("hidden"); $("unr-go").disabled = false; $("unr-go").textContent = "Upload";
     $("unr-clear").classList.add("hidden"); $("unr-sub").textContent = "Selected: " + f.name; unrStatus("Click Upload to use this file.");
   }
-  $("unr-pick").addEventListener("click", function (e) { e.stopPropagation(); $("unr-file").click(); });
-  $("unr-drop").addEventListener("click", function () { $("unr-file").click(); });
+  /* Choose file is a label for the hidden input, so the browser opens the dialogue itself; a click elsewhere in the box opens it through the script */
+  $("unr-pick").addEventListener("click", function (e) { e.stopPropagation(); });
+  $("unr-drop").addEventListener("click", function (e) { if (!e.target.closest("button, label")) $("unr-file").click(); });
   $("unr-drop").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("unr-file").click(); } });
   $("unr-file").addEventListener("click", function (e) { e.stopPropagation(); });
   $("unr-go").addEventListener("click", function (e) { e.stopPropagation(); });
