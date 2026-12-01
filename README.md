@@ -1,14 +1,14 @@
 # GHESI 2021 Lookup Tool
 
-A static web page that matches pasted coordinates, Subunit (SU) codes or Tertiary Planning Unit (TPU) codes to GHESI 2021 geographical units, and exports the matched units and GHESI distributions to Excel. All processing takes place in the browser.
+A static web page that matches pasted coordinates, Subunit (SU) or Tertiary Planning Unit (TPU) to GHESI 2021 geographical units, and exports the matched units and GHESI distributions to Excel. All processing takes place in the browser.
 
 Data can be pasted as a list or uploaded as an Excel (.xlsx, .xls) or CSV file; for uploads, the original columns are kept and the GHESI columns are appended. Results download as Excel or CSV.
 
 | Input | Output levels | Matching method |
 |---|---|---|
-| Coordinates: Latitude and longitude (WGS84), or Northing and Easting (HK1980) | SSUG, LSUG, STPUG, LTPUG, District Council District | Point-in-polygon on the Subunit and DCD boundaries; the four groups come from the lookup table |
-| SU code (`11101` or `111/01`) | SSUG, LSUG | Lookup table |
-| TPU code (`111`) | STPUG, LTPUG | Lookup table |
+| Geocode: Latitude and longitude (WGS84), or Northing and Easting (HK1980) | SSUG, LSUG, STPUG, LTPUG, DCD | Point-in-polygon on the Subunit and DCD boundaries; the four groups come from the lookup table |
+| Subunit (`11101` or `111/01`) | SSUG, LSUG | Lookup table |
+| Tertiary Planning Unit (`111`) | STPUG, LTPUG | Lookup table |
 
 ## Contents
 
