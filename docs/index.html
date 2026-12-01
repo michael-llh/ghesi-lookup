@@ -62,6 +62,8 @@
   .drop-sub { font-size:13px; margin-top:4px; }
   label.btn { display:inline-block; line-height:1.15; box-sizing:border-box; }
   .btn { line-height:1.15; }
+  #preview th { white-space:nowrap; vertical-align:middle; }
+  #preview th.wrapth { white-space:normal; min-width:92px; }
   th.grp { text-align:center; border-bottom:1px solid var(--line); }
   .drop-line { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:4px; }
   .drop-line .drop-sub { margin-top:0; }
@@ -238,7 +240,7 @@
 </main>
 <footer id="footer">Source: GHESI 2021 data download files. Latitude and Longitude (WGS84) are converted to HK1980 Grid (EPSG:2326) with the seven-parameter (Helmert) datum transformation used by EPSG and PROJ. Points are mapped to the unsimplified SSUG, LSUG, STPUG, LTPUG and District Council District boundaries. SU and TPU codes are matched through the GHESI lookup table.</footer>
 <script src="lib/proj4.js?v=5"></script>
-<script src="lib/xlsx.full.min.js?v=5"></script>
-<script src="app.js?v=11"></script>
+<script src="lib/xlsx.full.min.js?v=6"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

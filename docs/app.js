@@ -372,7 +372,24 @@
         if (cell && cell.t === "n") cell.z = fmt;
       }
     }
-    ws["!cols"] = v.layer2.map(function (h) { return { wch: Math.min(Math.max(String(h).length, 10), 40) }; });
+    ws["!cols"] = v.cols.map(function (c) { /* wide enough for every heading (two lines at most), based on the GHESI Data Download file */
+      var t = c.type, L = String(c.label).length;
+      if (t === "dec") return { wch: 12 };
+      if (t === "mean") return { wch: 13 };
+      if (t === "id") return { wch: 20 };
+      if (t === "name") return { wch: 45 };
+      return { wch: c.label === "Status" ? 40 : Math.min(Math.max(L + 3, 12), 40) };
+    });
+    ws["!rows"] = [{ hpt: 18 }, { hpt: 28 }];
+    /* formatting as in the GHESI Data Download files: Times New Roman 10, thin borders, bold centred headings */
+    var thin = { style: "thin", color: { rgb: "000000" } }, border = { top: thin, bottom: thin, left: thin, right: thin };
+    for (var rr = 0; rr <= range.e.r; rr++) for (var cc = 0; cc <= range.e.c; cc++) {
+      var ref = XLSX.utils.encode_cell({ r: rr, c: cc }), cl = ws[ref];
+      if (!cl) cl = ws[ref] = { t: "z" };
+      var head = rr < 2;
+      cl.s = { font: { name: "Times New Roman", sz: 10, bold: head }, border: border,
+        alignment: head ? { horizontal: "center", vertical: "center", wrapText: true } : { vertical: "center" } };
+    }
     return ws;
   }
   function buildWorkbook(res, sel) {
@@ -380,6 +397,7 @@
     var notes = [["GHESI 2021 Lookup Tool – notes"], [""], ["Lookup type", res.modeLabel], ["Generated", new Date().toLocaleString("en-GB")], ["Figures", res.unrounded ? "Unrounded figures from the file supplied by the user (" + res.unrounded + ")" : "Rounded figures from the GHESI Data Download files"], [""]].concat(remarks.notes);
     var wn = XLSX.utils.aoa_to_sheet(notes);
     wn["!cols"] = [{ wch: 44 }, { wch: 110 }];
+    Object.keys(wn).forEach(function (k) { if (k.charAt(0) !== "!") wn[k].s = { font: { name: "Times New Roman", sz: 10, bold: k === "A1" }, alignment: { vertical: "top", wrapText: true } }; });
     var wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, resultSheet(res, v), "Result");
     XLSX.utils.book_append_sheet(wb, wn, "Notes");
@@ -670,7 +688,7 @@
       if (v.layer1[q] === null) { r1 += '<th rowspan="2">' + esc(v.layer2[q]) + "</th>"; continue; }
       var q2 = q; while (q2 + 1 < n && v.layer1[q2 + 1] === v.layer1[q]) q2++;
       r1 += '<th class="grp" colspan="' + (q2 - q + 1) + '">' + esc(v.layer1[q]) + "</th>";
-      for (var z = q; z <= q2; z++) r2 += "<th>" + esc(v.layer2[z]) + "</th>";
+      for (var z = q; z <= q2; z++) r2 += "<th" + (v.cols[z].type === "dec" || v.cols[z].type === "mean" ? ' class="wrapth"' : "") + ">" + esc(v.layer2[z]) + "</th>";
       q = q2;
     }
     var html = "<thead><tr>" + r1 + "</tr><tr>" + r2 + "</tr></thead><tbody>";
