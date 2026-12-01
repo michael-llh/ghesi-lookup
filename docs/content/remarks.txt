@@ -17,6 +17,9 @@ Obtain the GHESI decile distributions of Small and Large Subunit Groups from Sub
 [intro.tpu]
 Obtain the GHESI decile distributions of Small and Large Tertiary Planning Unit Groups from Tertiary Planning Units.
 
+[intro.addr]
+Obtain the GHESI decile distributions across 5 levels of geographical units from a list of addresses. Each address is sent to the Address Lookup Service of the Government of the Hong Kong Special Administrative Region to find its location; the Excel or CSV file itself is not uploaded.
+
 [intro]
 Lookup the geographical units and GHESI decile distributions from a list of coordinates.
 
@@ -34,6 +37,13 @@ Lookup the geographical units and GHESI decile distributions from a list of coor
 113
 114
 115
+
+# Grey example shown in the empty paste box of the Address tab: one address per line.
+[example.addr]
+Two International Finance Centre, 8 Finance Street, Central
+Bank of China Tower, 1 Garden Road, Central
+Peak Tower, 128 Peak Road
+Hong Kong Space Museum, 10 Salisbury Road
 
 [footer]
 Source: General Household Economic Status Index (GHESI) of Hong Kong 2021. Latitude and Longitude (WGS84) are converted to HK1980 Grid (EPSG:2326). Points are mapped to the Subunit and District Council District boundaries to obtain GHESI distributions across SSUG, LSUG, STPUG, LTPUG and DCD levels.
@@ -57,5 +67,6 @@ SSUG | Small Subunit Group
 1st (most well-off) to 10th (least well-off) | Frequency distribution of study households by decile
 Mean GHESI decile | Mean decile of study households in the geographical unit
 Coordinates | Latitude and Longitude (WGS84) are converted to HK1980 Grid (EPSG:2326). Each point is mapped by point-in-polygon to the Subunit and DCD boundaries; SSUG, LSUG, STPUG and LTPUG are then taken from the GHESI lookup table.
+Address | Addresses are looked up through the Address Lookup Service of the Government of the HKSAR (Digital Policy Office, data.gov.hk). The best suggested match is used; Building CSUID is the GeoAddress code returned by the service. The location returned is then mapped to the Subunit and DCD boundaries, and SSUG, LSUG, STPUG and LTPUG are taken from the GHESI lookup table. Matches with a score below 50 are flagged as low-confidence.
 TPU and SU | TPU and SU names are mapped to groups through the GHESI lookup table.
 Blank values | Blank values indicate an unmapped input or a geographical unit with no study households.

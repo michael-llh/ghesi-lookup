@@ -11,7 +11,7 @@
   var LEVEL_LABEL = { ssug: "SSUG", lsug: "LSUG", stpug: "STPUG", ltpug: "LTPUG", dc: "DCD" };
   var LEVEL_FULL = { ssug: "Small Subunit Group", lsug: "Large Subunit Group", stpug: "Small Tertiary Planning Unit Group", ltpug: "Large Tertiary Planning Unit Group", dc: "District Council District" };
   var DECILE_LABEL = ["D1 (most well-off)", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10 (least well-off)"];
-  var MODE_LEVELS = { coord: GEO_LEVELS, su: ["ssug", "lsug"], tpu: ["stpug", "ltpug"] };
+  var MODE_LEVELS = { coord: GEO_LEVELS, su: ["ssug", "lsug"], tpu: ["stpug", "ltpug"], addr: GEO_LEVELS };
 
   var data = { units: null, geom: {}, lookup: null, unr: null }; /* unr: optional unrounded figures supplied by the user */
 
@@ -171,12 +171,55 @@
     return { status: groupStatus(["stpug", "ltpug"], t, "lookup table"), cells: [code], ids: t };
   }
 
+  /* ---------- Address Lookup Service (Government of the HKSAR, https://www.als.gov.hk) ---------- */
+  var ALS_URL = "https://www.als.gov.hk/lookup", ALS_LOW_SCORE = 50, ALS_MAX = 1000, alsCache = {};
+  var REGION = { HK: "Hong Kong", KLN: "Kowloon", NT: "New Territories" };
+  function alsText(p) { /* one-line English address from the structured record (Chinese if no English part) */
+    var e = p.EngPremisesAddress || p.ChiPremisesAddress || {}, st = e.EngStreet || e.ChiStreet || {}, ds = e.EngDistrict || e.ChiDistrict || {};
+    var no = st.BuildingNoFrom ? st.BuildingNoFrom + (st.BuildingNoTo ? "-" + st.BuildingNoTo : "") : "";
+    return [e.BuildingName, [no, st.StreetName].filter(Boolean).join(" "), ds.DcDistrict, REGION[e.Region] || e.Region].filter(Boolean).join(", ");
+  }
+  function alsFetch(q) { /* best suggested record, or null */
+    if (alsCache[q]) return alsCache[q];
+    var once = function () {
+      var ctl = typeof AbortController !== "undefined" ? new AbortController() : null, t = ctl ? setTimeout(function () { ctl.abort(); }, 20000) : null;
+      return fetch(ALS_URL + "?n=1&q=" + encodeURIComponent(q), { headers: { Accept: "application/json" }, signal: ctl ? ctl.signal : undefined })
+        .then(function (r) { if (t) clearTimeout(t); if (!r.ok) throw new Error("ALS " + r.status); return r.json(); });
+    };
+    return (alsCache[q] = once().catch(function () { return new Promise(function (ok) { setTimeout(ok, 600); }).then(once); }).then(function (d) {
+      var s = (d && d.SuggestedAddress) || [];
+      return s.length ? { p: s[0].Address.PremisesAddress, score: s[0].ValidationInformation ? Number(s[0].ValidationInformation.Score) : null } : null;
+    }));
+  }
+  function matchAddress(v) { /* resolves to { status, cells, ids } like the other modes */
+    var q = v === null || v === undefined ? "" : String(v).replace(/\s+/g, " ").trim(), blank = new Array(10).fill(null);
+    if (!q) return Promise.resolve({ status: "Blank address", cells: blank, ids: {} });
+    return alsFetch(q).then(function (res) {
+      if (!res) return { status: "Address not found", cells: blank, ids: {} };
+      var g = res.p.GeospatialInformation, ga = res.p.GeoAddress || null, txt = alsText(res.p);
+      if (!g || g.Northing === undefined || g.Easting === undefined) return { status: "Address found but no coordinates", cells: [null, null, null, txt, res.score, ga, null, null, null, null], ids: {} };
+      var N = Number(g.Northing), E = Number(g.Easting), m = matchCoord(N, E, "hk1980");
+      var low = res.score !== null && res.score < ALS_LOW_SCORE ? "; low-confidence address match (score " + res.score + ")" : "";
+      return { status: m.status + low, ids: m.ids, cells: [m.cells[2], m.cells[3], m.cells[4], txt, res.score, ga, Number(g.Latitude), Number(g.Longitude), N, E] };
+    }).catch(function () { return { status: "Address lookup failed (network or service error)", cells: blank, ids: {} }; });
+  }
+  function buildRowAddr(rec) {
+    return matchAddress(rec.a).then(function (m) {
+      var row = rec.orig.concat([m.status], m.cells);
+      MODE_LEVELS.addr.forEach(function (l) { row = row.concat(unitVals(l, m.ids[l])); });
+      return row;
+    });
+  }
+
   /* Columns after the original ones: layer-1 group and layer-2 label ("Status" has no group). */
   function leadCols(mode, system) {
     if (mode === "coord") return (system === "wgs84"
       ? [["Input", "Latitude (WGS84)"], ["Input", "Longitude (WGS84)"]]
       : [["Input", "Northing (HK1980 Grid)"], ["Input", "Easting (HK1980 Grid)"]]
     ).concat([["Mapped geographical units", "District Council District"], ["Mapped geographical units", "Tertiary Planning Unit"], ["Mapped geographical units", "Subunit"]]);
+    if (mode === "addr") return [["Mapped geographical units", "District Council District"], ["Mapped geographical units", "Tertiary Planning Unit"], ["Mapped geographical units", "Subunit"],
+      ["Address lookup service", "Matched address"], ["Address lookup service", "Match score"], ["Address lookup service", "Building CSUID"],
+      ["Coordinates", "Latitude (WGS84)"], ["Coordinates", "Longitude (WGS84)"], ["Coordinates", "Northing (HK1980 Grid)"], ["Coordinates", "Easting (HK1980 Grid)"]];
     if (mode === "su") return [["Input", "Subunit (SU)"], ["Input", "Name of Subunit (SU)"]];
     return [["Input", "Tertiary Planning Unit (TPU)"]];
   }
@@ -431,13 +474,18 @@
         hint: "One point per line: <b>northing, easting</b> in metres (e.g. <code>816268, 834405</code>). Commas, tabs or spaces may separate the values." }
     },
     su: { a: "SU code", ex: "11101\n11102\n113/24\n212/01\n652/01", hint: "One SU code per line, as <code>11101</code> or <code>111/01</code>." },
+    addr: { a: "Address", ex: "Two International Finance Centre, 8 Finance Street, Central\nBank of China Tower, 1 Garden Road, Central\nPeak Tower, 128 Peak Road\nHong Kong Space Museum, 10 Salisbury Road",
+      exNote: "Example shown: Two International Finance Centre, Bank of China Tower, Peak Tower and Hong Kong Space Museum.",
+      hint: "One address per line, in English or Chinese, with the building name or the street number and street name (e.g. <code>8 Finance Street, Central</code>). A maximum of 1,000 addresses can be looked up per run.",
+      intro: "Obtain the GHESI decile distributions across 5 levels of geographical units from a list of addresses. Each address is sent to the Address Lookup Service of the Government of the Hong Kong Special Administrative Region to find its location; the Excel or CSV file itself is not uploaded." },
     tpu: { a: "TPU code", ex: "111\n112\n113\n114\n115", hint: "One 3-digit TPU code per line (e.g. <code>111</code>)." }
   };
-  var MODE_LABEL = { coord: "Coordinates", su: "Subunit (SU)", tpu: "Tertiary Planning Unit (TPU)" };
+  var MODE_LABEL = { coord: "Coordinates", su: "Subunit (SU)", tpu: "Tertiary Planning Unit (TPU)", addr: "Address" };
   var OUT_NOTE = {
     coord: "Output: SSUG, LSUG, STPUG, LTPUG and District Council district.",
     su: "Output: Small Subunit Group (SSUG) and Large Subunit Group (LSUG).",
-    tpu: "Output: Small Tertiary Planning Unit Group (STPUG) and Large Tertiary Planning Unit Group (LTPUG)."
+    tpu: "Output: Small Tertiary Planning Unit Group (STPUG) and Large Tertiary Planning Unit Group (LTPUG).",
+    addr: "Output: SSUG, LSUG, STPUG, LTPUG and District Council district."
   };
 
   function txt() { return state.mode === "coord" ? TEXT.coord[state.system] : TEXT[state.mode]; }
@@ -462,7 +510,7 @@
     document.querySelectorAll(".tab").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.mode === state.mode ? "true" : "false"); });
     $("step-system").classList.toggle("hidden", state.mode !== "coord");
     renderOut();
-    var intro = rx["intro." + state.mode] || rx.intro; /* intro per tab; [intro] is the fallback */
+    var intro = rx["intro." + state.mode] || (TEXT[state.mode] && TEXT[state.mode].intro ? [TEXT[state.mode].intro] : null) || rx.intro; /* intro per tab; [intro] is the fallback */
     if (intro) $("intro-main").textContent = intro.join(" ");
     document.querySelectorAll("input[name=system]").forEach(function (r) { r.checked = r.value === state.system; r.closest(".choice").classList.toggle("on", r.checked); });
     document.querySelectorAll("input[name=source]").forEach(function (r) { r.checked = r.value === state.source; r.closest(".choice").classList.toggle("on", r.checked); });
@@ -475,7 +523,7 @@
     $("paste-hint").innerHTML = t.hint;
     $("input").placeholder = t.ex;
     $("ex-note").textContent = t.exNote ? t.exNote : "The example above disappears once text is entered.";
-    $("mode-title").textContent = { coord: "Lookup by Geocode", su: "Lookup by Subunit (SU)", tpu: "Lookup by Tertiary Planning Unit (TPU)" }[state.mode];
+    $("mode-title").textContent = { coord: "Lookup by Geocode", su: "Lookup by Subunit (SU)", tpu: "Lookup by Tertiary Planning Unit (TPU)", addr: "Lookup by Address" }[state.mode];
     checkLookup();
     $("col-b-wrap").classList.toggle("hidden", state.mode !== "coord");
     $("col-a-label").textContent = t.a + " column";
@@ -528,7 +576,7 @@
   var GUESS = {
     Latitude: /^(lat|latitude|y_?wgs|wgs84_?lat)/i, Longitude: /^(lon|lng|long|longitude|x_?wgs|wgs84_?lon)/i,
     Northing: /^(n|northing|y|hk1980_?n|grid_?n|y_?coord)/i, Easting: /^(e|easting|x|hk1980_?e|grid_?e|x_?coord)/i,
-    "SU code": /^(su|subunit|sub-unit|tpusu|su_?code)/i, "TPU code": /^(tpu|tertiary|tpu_?code)/i
+    "SU code": /^(su|subunit|sub-unit|tpusu|su_?code)/i, "TPU code": /^(tpu|tertiary|tpu_?code)/i, Address: /^(address|addr|full_?address|premises|location|地址)/i
   };
   function fillColumns() {
     var rows = sheetRows(), head = rows[0] || [];
@@ -557,7 +605,7 @@
     function tick() { done++; if (onProg) onProg(total ? done / total : 1); }
     function load(path) { total++; return getJSON(path).then(function (d) { tick(); return d; }); }
     if (!data.units) jobs.push(load("data/units.json").then(function (d) { data.units = d; }));
-    if (mode === "coord" && !data.geom.dc) jobs.push(getJSON("data/manifest.json").then(function (man) {
+    if ((mode === "coord" || mode === "addr") && !data.geom.dc) jobs.push(getJSON("data/manifest.json").then(function (man) {
       return Promise.all(MATCH_LAYERS.map(function (l) {
         return Promise.all(man[l].map(function (fn) { return load("data/" + fn); })).then(function (parts) {
           data.geom[l] = [].concat.apply([], parts);
@@ -630,6 +678,7 @@
         recs.push({ orig: orig, a: r[ca], b: state.mode === "coord" ? r[cb] : null });
       });
     }
+    if (state.mode === "addr" && recs.length > ALS_MAX) return { error: "A maximum of 1,000 addresses can be looked up per run (" + recs.length + " found). Split the list and run again." };
     if (!recs.length) return { error: state.source === "paste" ? "Paste at least one line before running (the grey example is only a guide)." : "The file has no data rows." };
     return { recs: recs, inHead: inHead };
   }
@@ -641,13 +690,33 @@
     var mode = state.mode, system = state.system;
     $("run").disabled = true; clearResults();
     prog.t0 = Date.now();
-    var needLoad = !data.units || !data.lookup || (mode === "coord" && !data.geom.dc);
+    var needLoad = !data.units || !data.lookup || ((mode === "coord" || mode === "addr") && !data.geom.dc);
     var loadShare = needLoad ? 0.5 : 0;
     setStatus("");
     setProgress(0, needLoad ? "Loading boundaries (first run only)…" : "Mapping…");
     ensureData(mode, function (f) { setProgress(f * loadShare, "Loading reference data…"); }).then(function () {
       var head = buildHead(mode, c.inHead, system), rows = [], i = 0, n = c.recs.length;
       setProgress(loadShare, "Mapping " + n + " record" + (n === 1 ? "" : "s") + "…");
+      var finish = function () {
+        state.last = { system: system, unrounded: data.unr ? data.unrName : null, mode: mode, head: head, rows: rows, inCols: c.inHead.length, modeLabel: MODE_LABEL[mode] };
+        render(state.last);
+        setProgress(1, "Done");
+        $("run").disabled = false;
+      };
+      if (mode === "addr") { /* addresses are looked up a few at a time */
+        var next = 0, done = 0, rowsA = new Array(n), POOL = 5;
+        setProgress(loadShare, "Looking up " + n + " address" + (n === 1 ? "" : "es") + "…");
+        var worker = function () {
+          if (next >= n) return Promise.resolve();
+          var k = next++;
+          return buildRowAddr(c.recs[k]).then(function (row) {
+            rowsA[k] = row; done++;
+            setProgress(loadShare + (1 - loadShare) * (done / n), "Mapping… " + done + " of " + n);
+          }).then(worker);
+        };
+        var ws = []; for (var w = 0; w < Math.min(POOL, n); w++) ws.push(worker());
+        return Promise.all(ws).then(function () { rows = rowsA; finish(); });
+      }
       (function batch() {
         var end = Math.min(i + 200, n);
         for (; i < end; i++) rows.push(buildRow(mode, c.recs[i], system));
@@ -729,7 +798,7 @@
 
   function fileBase() {
     var stamp = new Date().toISOString().slice(0, 10);
-    return "GHESI_Lookup_" + { coord: "Coordinates", su: "SU", tpu: "TPU" }[state.last.mode] + "_" + stamp;
+    return "GHESI_Lookup_" + { coord: "Coordinates", su: "SU", tpu: "TPU", addr: "Address" }[state.last.mode] + "_" + stamp;
   }
 
   /* ---- wire up ---- */
@@ -816,7 +885,7 @@
   }).then(function (t) {
     rx = parseRemarks(t);
     if (rx.notes && rx.notes.length) remarks.notes = rx.notes;
-    ["su", "tpu"].forEach(function (m) { if (rx["example." + m] && rx["example." + m].length) TEXT[m].ex = rx["example." + m].join("\n"); });
+    ["su", "tpu", "addr"].forEach(function (m) { if (rx["example." + m] && rx["example." + m].length) TEXT[m].ex = rx["example." + m].join("\n"); });
     if (rx.levels) rx.levels.forEach(function (p) { /* checkbox names: ABBREVIATION | Full name */
       var k = p[0].toLowerCase(); if (k === "dcd") k = "dc"; /* DCD is accepted as the abbreviation of DC */
       if (LEVEL_FULL[k] !== undefined && p[1]) { LEVEL_FULL[k] = p[1]; LEVEL_LABEL[k] = p[0].trim(); }
