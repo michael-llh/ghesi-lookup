@@ -410,7 +410,7 @@
     $("paste-hint").innerHTML = t.hint;
     $("input").placeholder = t.ex;
     $("ex-note").textContent = t.exNote ? t.exNote + " Start typing or paste to replace it." : "The example above disappears once text is entered.";
-    $("mode-title").textContent = { coord: "Coordinates lookup", su: "Subunit (SU) lookup", tpu: "Tertiary Planning Unit (TPU) lookup" }[state.mode];
+    $("mode-title").textContent = { coord: "Lookup by Geocode", su: "Lookup by Subunit (SU)", tpu: "Lookup by Tertiary Planning Unit (TPU)" }[state.mode];
     checkLookup();
     $("col-b-wrap").classList.toggle("hidden", state.mode !== "coord");
     $("col-a-label").textContent = t.a + " column";
