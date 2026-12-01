@@ -251,9 +251,10 @@
       var k = i - res.inCols - 1, g = k >= 0 ? lc[k][0] : null; /* original columns and Status have no layer-1 group */
       cols.push({ label: res.head[i], flat: g ? g + " – " + res.head[i] : res.head[i], group: g, idx: i, type: i < res.inCols ? "in" : "lead" });
     }
-    MODE_LEVELS[mode].forEach(function (l) {
-      var s = start, dc = l === "dc";
-      start += dc ? 17 : 16;
+    var starts = {};
+    MODE_LEVELS[mode].forEach(function (l) { starts[l] = start; start += l === "dc" ? 17 : 16; }); /* block positions follow the data layout */
+    MODE_LEVELS[mode].slice().reverse().forEach(function (l) { /* shown from DCD down to SSUG */
+      var s = starts[l], dc = l === "dc";
       if (sel && sel[l] === false) return;
       var L = LEVEL_LABEL[l], p = L + " – ", g = "GHESI attributes – " + LEVEL_FULL[l] + " (" + L + ") level";
       var add = function (lab, idx, type) { cols.push({ label: lab, flat: p + lab, group: g, idx: idx, type: type, level: l }); };

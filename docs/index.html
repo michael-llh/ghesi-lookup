@@ -20,7 +20,7 @@
 
   /* header – aligned with the GHESI dashboard */
   .masthead { background:var(--head); height:102px; }
-  .wrap { width:min(1242px, calc(100% - 32px)); margin:0 auto; }
+  .wrap { width:min(1400px, calc(100% - 24px)); margin:0 auto; }
   .masthead-inner { position:relative; height:102px; }
   .logo-img { position:absolute; left:0; top:25px; width:52px; height:52px; display:block; }
   .brand { position:absolute; left:73px; top:22px; width:820px; max-width:calc(100% - 73px); font-family:Arial, sans-serif; font-weight:600; }
@@ -35,7 +35,7 @@
   .tab[aria-selected="true"] { background:var(--bg); border-top-color:#5a3c94; color:#181818; }
   @media (max-width:760px) { .masthead, .masthead-inner { height:auto; } .masthead-inner { padding:14px 0 12px; min-height:84px; } .logo-img { position:static; float:left; width:44px; height:44px; margin-right:14px; } .brand { position:static; width:auto; max-width:none; overflow:hidden; } .brand h1 .big { font-size:20px; line-height:24px; } .brand h1 small, .brand .sub { font-size:16px; line-height:20px; } .tabbar-inner { height:auto; } .tab { height:40px; padding:0 14px; font-size:14px; } }
 
-  main { width:min(1242px, calc(100% - 32px)); margin:0 auto; padding:22px 0 36px; }
+  main { width:min(1400px, calc(100% - 24px)); margin:0 auto; padding:22px 0 36px; }
   .intro { margin:0 0 18px; color:var(--muted); }
   .intro p { margin:0 0 6px; }
   #out-note { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:10px 0 0; padding:10px 14px; background:#f4f0fb; border:1px solid #d6cae7; border-left:4px solid #5a3c94; border-radius:8px; }
@@ -127,7 +127,7 @@
   .stack .note { margin:8px 0 0; }
   .note { color:var(--muted); font-size:13px; margin:8px 0 0; }
   .downloads { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
-  footer { width:min(1242px, calc(100% - 32px)); margin:0 auto; padding:0 0 30px; color:var(--muted); font-size:12.5px; }
+  footer { width:min(1400px, calc(100% - 24px)); margin:0 auto; padding:0 0 30px; color:var(--muted); font-size:12.5px; }
   .hidden { display:none !important; }
   @media (max-width:640px) { .brand h1 { font-size:19px; } .tab { padding:10px 12px; font-size:14px; } }
 </style>
@@ -252,6 +252,6 @@
 <footer id="footer">Source: GHESI 2021 data download files. Latitude and Longitude (WGS84) are converted to HK1980 Grid (EPSG:2326) with the seven-parameter (Helmert) datum transformation used by EPSG and PROJ. Points are mapped to the unsimplified SSUG, LSUG, STPUG, LTPUG and District Council District boundaries. SU and TPU codes are matched through the GHESI lookup table.</footer>
 <script src="lib/proj4.js?v=5"></script>
 <script src="lib/xlsx.full.min.js?v=6"></script>
-<script src="app.js?v=24"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>
