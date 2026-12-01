@@ -425,9 +425,9 @@
 
   var TEXT = {
     coord: {
-      wgs84: { a: "Latitude", b: "Longitude", ex: "22.2853, 114.1588\n22.2793, 114.1613\n22.2759, 114.1503\n22.2945, 114.1727", exNote: "Example shown: IFC, Bank of China Tower, Peak Tower and Hong Kong Space Museum.",
+      wgs84: { a: "Latitude", b: "Longitude", ex: "22.2853, 114.1588\n22.2793, 114.1613\n22.2759, 114.1503\n22.2945, 114.1727", exNote: "Example shown: International Finance Centre, Bank of China Tower, Peak Tower and Hong Kong Space Museum.",
         hint: "One point per line: <b>Latitude, Longitude</b> in decimal degrees (e.g. <code>22.2853, 114.1588</code>). Commas, tabs or spaces may separate the values." },
-      hk1980: { a: "Northing", b: "Easting", ex: "816268, 834405\n815604, 834663\n815227, 833529\n817287, 835838", exNote: "Example shown: IFC, Bank of China Tower, Peak Tower and Hong Kong Space Museum.",
+      hk1980: { a: "Northing", b: "Easting", ex: "816268, 834405\n815604, 834663\n815227, 833529\n817287, 835838", exNote: "Example shown: International Finance Centre, Bank of China Tower, Peak Tower and Hong Kong Space Museum.",
         hint: "One point per line: <b>northing, easting</b> in metres (e.g. <code>816268, 834405</code>). Commas, tabs or spaces may separate the values." }
     },
     su: { a: "SU code", ex: "11101\n11102\n113/24\n212/01\n652/01", hint: "One SU code per line, as <code>11101</code> or <code>111/01</code>." },
