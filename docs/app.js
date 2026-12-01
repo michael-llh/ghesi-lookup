@@ -197,10 +197,10 @@
     return alsFetch(q).then(function (res) {
       if (!res) return { status: "Address not found", cells: blank, ids: {} };
       var g = res.p.GeospatialInformation, ga = res.p.GeoAddress || null, txt = alsText(res.p);
-      if (!g || g.Northing === undefined || g.Easting === undefined) return { status: "Address found but no coordinates", cells: [null, null, null, txt, res.score, ga, null, null, null, null], ids: {} };
+      if (!g || g.Northing === undefined || g.Easting === undefined) return { status: "Address found but no coordinates", cells: [null, null, null, ga, txt, res.score, null, null, null, null], ids: {} };
       var N = Number(g.Northing), E = Number(g.Easting), m = matchCoord(N, E, "hk1980");
       var low = res.score !== null && res.score < ALS_LOW_SCORE ? "; low-confidence address match (score " + res.score + ")" : "";
-      return { status: m.status + low, ids: m.ids, cells: [m.cells[2], m.cells[3], m.cells[4], txt, res.score, ga, Number(g.Latitude), Number(g.Longitude), N, E] };
+      return { status: m.status + low, ids: m.ids, cells: [m.cells[2], m.cells[3], m.cells[4], ga, txt, res.score, Number(g.Latitude), Number(g.Longitude), N, E] };
     }).catch(function () { return { status: "Address lookup failed (network or service error)", cells: blank, ids: {} }; });
   }
   function buildRowAddr(rec) {
@@ -218,8 +218,8 @@
       : [["Input", "Northing (HK1980 Grid)"], ["Input", "Easting (HK1980 Grid)"]]
     ).concat([["Mapped geographical units", "District Council District"], ["Mapped geographical units", "Tertiary Planning Unit"], ["Mapped geographical units", "Subunit"]]);
     if (mode === "addr") return [["Mapped geographical units", "District Council District"], ["Mapped geographical units", "Tertiary Planning Unit"], ["Mapped geographical units", "Subunit"],
-      ["Address lookup service", "Matched address"], ["Address lookup service", "Match score"], ["Address lookup service", "Building CSUID"],
-      ["Coordinates", "Latitude (WGS84)"], ["Coordinates", "Longitude (WGS84)"], ["Coordinates", "Northing (HK1980 Grid)"], ["Coordinates", "Easting (HK1980 Grid)"]];
+      ["Address lookup", "Building CSUID"], ["Address lookup", "Address"], ["Address lookup", "Match score"],
+      ["Geocode", "Latitude (WGS84)"], ["Geocode", "Longitude (WGS84)"], ["Geocode", "Northing (HK1980 Grid)"], ["Geocode", "Easting (HK1980 Grid)"]];
     if (mode === "su") return [["Input", "Subunit (SU)"], ["Input", "Name of Subunit (SU)"]];
     return [["Input", "Tertiary Planning Unit (TPU)"]];
   }
@@ -476,11 +476,11 @@
     su: { a: "SU code", ex: "11101\n11102\n113/24\n212/01\n652/01", hint: "One SU code per line, as <code>11101</code> or <code>111/01</code>." },
     addr: { a: "Address", ex: "Two International Finance Centre, 8 Finance Street, Central\nBank of China Tower, 1 Garden Road, Central\nPeak Tower, 128 Peak Road\nHong Kong Space Museum, 10 Salisbury Road",
       exNote: "Example shown: Two International Finance Centre, Bank of China Tower, Peak Tower and Hong Kong Space Museum.",
-      hint: "One address per line, in English or Chinese, with the building name or the street number and street name (e.g. <code>8 Finance Street, Central</code>). A maximum of 1,000 addresses can be looked up per run.",
+      hint: "One address per line, in English or Chinese, with the building name or the street number and street name (e.g. <code>Two International Finance Centre, 8 Finance Street, Central</code>). A maximum of 1,000 addresses can be looked up per run.",
       intro: "Obtain the GHESI decile distributions across 5 levels of geographical units from a list of addresses. Each address is sent to the Address Lookup Service of the Government of the Hong Kong Special Administrative Region to find its location; the Excel or CSV file itself is not uploaded." },
     tpu: { a: "TPU code", ex: "111\n112\n113\n114\n115", hint: "One 3-digit TPU code per line (e.g. <code>111</code>)." }
   };
-  var MODE_LABEL = { coord: "Coordinates", su: "Subunit (SU)", tpu: "Tertiary Planning Unit (TPU)", addr: "Address" };
+  var MODE_LABEL = { coord: "Geocode", su: "Subunit (SU)", tpu: "Tertiary Planning Unit (TPU)", addr: "Address" };
   var OUT_NOTE = {
     coord: "Output: SSUG, LSUG, STPUG, LTPUG and District Council district.",
     su: "Output: Small Subunit Group (SSUG) and Large Subunit Group (LSUG).",
@@ -798,7 +798,7 @@
 
   function fileBase() {
     var stamp = new Date().toISOString().slice(0, 10);
-    return "GHESI_Lookup_" + { coord: "Coordinates", su: "SU", tpu: "TPU", addr: "Address" }[state.last.mode] + "_" + stamp;
+    return "GHESI_Lookup_" + { coord: "Geocode", su: "SU", tpu: "TPU", addr: "Address" }[state.last.mode] + "_" + stamp;
   }
 
   /* ---- wire up ---- */
@@ -852,7 +852,7 @@
       try {
         var r = parseUnrounded(root.XLSX.read(new Uint8Array(ev.target.result), { type: "array" }), root.XLSX);
         if (!r.total) throw new Error("no sheets named DC, LTPUG, STPUG, LSUG or SSUG with decile figures were found");
-        data.unr = r.map; data.unrName = unrPending.name;
+        data.unr = r.map; data.unrName = unrPending.name; $("unr-badge").classList.remove("hidden");
         $("unr-sub").textContent = "Uploaded: " + unrPending.name; unrStatus("Unrounded figures loaded from " + unrPending.name + ": " + Object.keys(r.counts).map(function (k) { return LEVEL_LABEL[k] + " " + r.counts[k]; }).join(", ") + ". Click Run to apply.");
         $("unr-go").classList.add("hidden"); $("unr-clear").classList.remove("hidden"); clearResults();
       } catch (err) { unrStatus("The file could not be used: " + err.message, true); $("unr-go").disabled = false; $("unr-go").textContent = "Upload"; }
@@ -860,7 +860,7 @@
     rd.readAsArrayBuffer(unrPending);
   });
   $("unr-clear").addEventListener("click", function () {
-    data.unr = null; data.unrName = null; unrPending = null; $("unr-file").value = "";
+    data.unr = null; data.unrName = null; unrPending = null; $("unr-badge").classList.add("hidden"); $("unr-file").value = "";
     $("unr-clear").classList.add("hidden"); $("unr-go").classList.add("hidden");
     $("unr-sub").textContent = ".xlsx or .xls"; unrStatus(""); clearResults();
   });
@@ -894,4 +894,12 @@
     if (rx.footer) $("footer").textContent = rx.footer.join(" ");
     renderOut();
   }).catch(function () { /* built-in texts stay */ });
+  /* "Use unrounded figures (optional)" is closed by default and opened by clicking its heading */
+  (function () {
+    var hd = $("unr-toggle"), body = $("unr-body");
+    var flip = function () { var open = body.classList.toggle("hidden") === false; hd.setAttribute("aria-expanded", open ? "true" : "false"); $("unr-chev").textContent = open ? "\u25B4" : "\u25BE"; };
+    hd.addEventListener("click", flip);
+    hd.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
+  })();
 })(typeof window !== "undefined" ? window : globalThis);
+

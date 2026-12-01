@@ -66,6 +66,8 @@
   .btn { line-height:1.15; }
   #preview th { white-space:nowrap; vertical-align:middle; }
   #preview th.wrapth { white-space:normal; min-width:92px; }
+  .chev { margin-left:auto; color:var(--primary); font-size:18px; }
+  .unr-badge { font-size:12px; font-weight:600; color:#2e7d4f; background:#e8f5ec; border-radius:10px; padding:2px 9px; }
   th.grp { text-align:center; border-bottom:1px solid var(--line); }
   .drop-line { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:4px; }
   .drop-line .drop-sub { margin-top:0; }
@@ -137,9 +139,9 @@
   </div></div>
   <nav class="tabbar" role="tablist"><div class="tabbar-inner wrap">
     <button class="tab" role="tab" data-mode="coord">Geocode</button>
-    <button class="tab" role="tab" data-mode="su">Subunit</button>
-    <button class="tab" role="tab" data-mode="tpu">Tertiary Planning Unit</button>
     <button class="tab" role="tab" data-mode="addr">Address</button>
+    <button class="tab" role="tab" data-mode="tpu">Tertiary Planning Unit</button>
+    <button class="tab" role="tab" data-mode="su">Subunit</button>
   </div></nav>
 </header>
 
@@ -202,7 +204,8 @@
   </section>
 
   <section class="step" id="step-unr">
-    <h2 class="step-h"><span class="stepnum">3</span>Use unrounded figures (optional)</h2>
+    <h2 class="step-h" id="unr-toggle" role="button" tabindex="0" aria-expanded="false" style="cursor:pointer;margin-bottom:0"><span class="stepnum">3</span>Use unrounded figures (optional)<span class="unr-badge hidden" id="unr-badge">Unrounded figures loaded</span><span id="unr-chev" class="chev" aria-hidden="true">&#9662;</span></h2>
+    <div id="unr-body" class="hidden" style="margin-top:12px">
     <p class="help" style="margin-top:0">By default, the figures come from the rounded Data Download files. To output unrounded figures instead, choose or drop the unrounded GHESI Excel file (sheets DC, LTPUG, STPUG, LSUG and SSUG), then click Upload.</p>
     <div class="drop" id="unr-drop" tabindex="0" role="button" aria-label="Choose the unrounded file or drop it here">
       <div class="drop-icon" aria-hidden="true">&#8679;</div>
@@ -214,6 +217,7 @@
       <input type="file" id="unr-file" accept=".xlsx,.xls" class="visually-hidden" tabindex="-1">
     </div>
     <p class="note" id="unr-status"></p>
+    </div>
   </section>
 
   <section class="step">
@@ -244,6 +248,6 @@
 <footer id="footer">Source: GHESI 2021 data download files. Latitude and Longitude (WGS84) are converted to HK1980 Grid (EPSG:2326) with the seven-parameter (Helmert) datum transformation used by EPSG and PROJ. Points are mapped to the unsimplified SSUG, LSUG, STPUG, LTPUG and District Council District boundaries. SU and TPU codes are matched through the GHESI lookup table.</footer>
 <script src="lib/proj4.js?v=5"></script>
 <script src="lib/xlsx.full.min.js?v=6"></script>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
