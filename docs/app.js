@@ -13,7 +13,7 @@
   var DECILE_LABEL = ["D1 (most well-off)", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10 (least well-off)"];
   var MODE_LEVELS = { coord: GEO_LEVELS, su: ["ssug", "lsug"], tpu: ["stpug", "ltpug"] };
 
-  var data = { units: null, geom: {}, lookup: null };
+  var data = { units: null, geom: {}, lookup: null, unr: null }; /* unr: optional unrounded figures supplied by the user */
 
   /* ---------- value checks ---------- */
   var RANGE = {
@@ -101,6 +101,10 @@
   }
   function unitVals(lvl, id) {
     var u = id ? data.units[lvl][id] : null;
+    if (u && data.unr) { /* replace the rounded Data Download figures by the unrounded file, where the unit is listed in it */
+      var o = data.unr[lvl] && data.unr[lvl][lvl === "dc" ? String(u.n).trim().toLowerCase() : id];
+      if (o) u = { n: u.n, zh: u.zh, d: o.d, m: o.m !== null ? o.m : u.m, c: o.c !== null ? o.c : u.c, p: o.p !== null ? o.p : u.p, h: o.h !== null ? o.h : u.h };
+    }
     var v = [id || null, u ? u.n : null];
     if (lvl === "dc") v.push(u ? u.zh : null);
     if (!u) return v.concat([null, null, null, null], new Array(10).fill(null));
@@ -312,6 +316,30 @@
     return { su: su, tpu: tpu, hasSU: hasSU, hasTPU: hasTPU };
   }
 
+  /* ---------- unrounded figures (optional Excel file with sheets DC, LTPUG, STPUG, LSUG, SSUG) ---------- */
+  function parseUnrounded(wb, XLSX) {
+    var out = {}, counts = {}, SHEETS = { dc: "dc", ltpug: "ltpug", stpug: "stpug", lsug: "lsug", ssug: "ssug" };
+    wb.SheetNames.forEach(function (sn) {
+      var lvl = SHEETS[sn.trim().toLowerCase()];
+      if (!lvl) return;
+      var rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: null, raw: true });
+      var o = lvl === "dc" ? 0 : 1; /* DC sheet: name, then figures; other sheets: ID, name, then figures */
+      var map = {}, n = 0;
+      rows.forEach(function (r) {
+        var key = r[0] === null || r[0] === undefined ? "" : String(r[0]).trim();
+        if (!key || key === "Overall") return;
+        var d = [], ok = true;
+        for (var i = 0; i < 10; i++) { var v = r[1 + o + i]; if (typeof v !== "number") { ok = false; break; } d.push(v); }
+        if (!ok) return; /* heading rows */
+        var num = function (v) { return typeof v === "number" ? v : null; };
+        map[lvl === "dc" ? key.toLowerCase() : key] = { d: d, m: num(r[11 + o]), c: r[12 + o] === null || r[12 + o] === undefined ? null : String(r[12 + o]), p: num(r[13 + o]), h: num(r[14 + o]) };
+        n++;
+      });
+      out[lvl] = map; counts[lvl] = n;
+    });
+    return { map: out, counts: counts, total: Object.keys(counts).reduce(function (t, k) { return t + counts[k]; }, 0) };
+  }
+
   /* ---------- output files ---------- */
   function resultSheet(res, v) {
     var XLSX = root.XLSX;
@@ -330,7 +358,7 @@
   }
   function buildWorkbook(res, sel) {
     var XLSX = root.XLSX, v = viewOf(res, sel);
-    var notes = [["GHESI 2021 Lookup Tool – notes"], [""], ["Lookup type", res.modeLabel], ["Generated", new Date().toLocaleString("en-GB")], [""]].concat(remarks.notes);
+    var notes = [["GHESI 2021 Lookup Tool – notes"], [""], ["Lookup type", res.modeLabel], ["Generated", new Date().toLocaleString("en-GB")], ["Figures", res.unrounded ? "Unrounded figures from the file supplied by the user (" + res.unrounded + ")" : "Rounded figures from the GHESI Data Download files"], [""]].concat(remarks.notes);
     var wn = XLSX.utils.aoa_to_sheet(notes);
     wn["!cols"] = [{ wch: 44 }, { wch: 110 }];
     var wb = XLSX.utils.book_new();
@@ -588,7 +616,7 @@
         for (; i < end; i++) rows.push(buildRow(mode, c.recs[i], system));
         setProgress(loadShare + (1 - loadShare) * (i / n), "Matching… " + i + " of " + n);
         if (i < n) { setTimeout(batch, 0); return; }
-        state.last = { mode: mode, head: head, rows: rows, inCols: c.inHead.length, modeLabel: MODE_LABEL[mode] +
+        state.last = { unrounded: data.unr ? data.unrName : null, mode: mode, head: head, rows: rows, inCols: c.inHead.length, modeLabel: MODE_LABEL[mode] +
           (mode === "coord" ? (system === "wgs84" ? " – Latitude and longitude (WGS84)" : " – Northing and Easting (HK1980)") : "") };
         render(state.last);
         setProgress(1, "Done");
@@ -679,6 +707,35 @@
   ["dragenter", "dragover"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("over"); }); });
   ["dragleave", "drop"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("over"); }); });
   drop.addEventListener("drop", function (e) { if (e.dataTransfer.files[0]) selectFile(e.dataTransfer.files[0]); });
+  /* optional unrounded file: chosen, then loaded into memory by the Upload button (nothing is sent anywhere) */
+  var unrPending = null;
+  function unrStatus(t, bad) { var e = $("unr-status"); e.textContent = t; e.classList.toggle("bad", !!bad); }
+  $("unr-pick").addEventListener("click", function () { $("unr-file").click(); });
+  $("unr-file").addEventListener("change", function (e) {
+    if (!e.target.files[0]) return;
+    unrPending = e.target.files[0]; $("unr-go").classList.remove("hidden"); $("unr-go").disabled = false; $("unr-go").textContent = "Upload";
+    unrStatus("Selected: " + unrPending.name);
+  });
+  $("unr-go").addEventListener("click", function () {
+    if (!unrPending) return;
+    $("unr-go").disabled = true; $("unr-go").textContent = "Uploading…";
+    var rd = new FileReader();
+    rd.onload = function (ev) {
+      try {
+        var r = parseUnrounded(root.XLSX.read(new Uint8Array(ev.target.result), { type: "array" }), root.XLSX);
+        if (!r.total) throw new Error("no sheets named DC, LTPUG, STPUG, LSUG or SSUG with decile figures were found");
+        data.unr = r.map; data.unrName = unrPending.name;
+        unrStatus("Unrounded figures loaded from " + unrPending.name + ": " + Object.keys(r.counts).map(function (k) { return LEVEL_LABEL[k] + " " + r.counts[k]; }).join(", ") + ". Click Run to apply.");
+        $("unr-go").classList.add("hidden"); $("unr-clear").classList.remove("hidden"); clearResults();
+      } catch (err) { unrStatus("The file could not be used: " + err.message, true); $("unr-go").disabled = false; $("unr-go").textContent = "Upload"; }
+    };
+    rd.readAsArrayBuffer(unrPending);
+  });
+  $("unr-clear").addEventListener("click", function () {
+    data.unr = null; data.unrName = null; unrPending = null; $("unr-file").value = "";
+    $("unr-clear").classList.add("hidden"); $("unr-go").classList.add("hidden");
+    unrStatus("Not used: the rounded Data Download figures are shown."); clearResults();
+  });
   $("sheet").addEventListener("change", function () { state.file.sheet = $("sheet").value; fillColumns(); clearResults(); });
   $("col-a").addEventListener("change", clearResults);
   $("col-b").addEventListener("change", clearResults);
