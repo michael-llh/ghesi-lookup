@@ -107,6 +107,10 @@
   .chip.mid { background:#fff4e0; border-color:#f0d29a; color:var(--mid); }
   .chip.badc { background:#fdecea; border-color:#f1c0bc; color:var(--bad); }
   .tablewrap { overflow:auto; max-height:440px; border:1px solid var(--line); border-radius:6px; }
+  .rbox { border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+  .rhead { overflow:hidden; background:var(--primary-soft); }
+  .rhead table { width:auto; }
+  .rbody { overflow:auto; max-height:380px; }
   table { border-collapse:collapse; font-size:13px; width:100%; }
   th, td { padding:6px 9px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
   th { white-space:normal; vertical-align:bottom; min-width:84px; }
@@ -237,7 +241,7 @@
     <div class="chips" id="chips"></div>
     <fieldset class="levels" id="levels"><legend>Select results at the desired level of geographical units</legend><div id="level-boxes"></div>
       <p class="note" style="margin-top:6px">More than one level may be selected. For each level selected, the mapped geographical unit, the frequency distribution of study households by decile (1st to 10th) and the mean GHESI decile are shown.</p></fieldset>
-    <div class="tablewrap"><table id="preview"></table></div>
+    <div class="rbox"><div class="rhead" id="rhead"><table id="phead"></table></div><div class="rbody" id="rbody"><table id="preview"></table></div></div>
     <p class="note" id="preview-note"></p>
     <div class="downloads">
       <button class="btn primary" id="dl-xlsx" type="button" disabled>Download Excel (.xlsx)</button>
@@ -248,6 +252,6 @@
 <footer id="footer">Source: GHESI 2021 data download files. Latitude and Longitude (WGS84) are converted to HK1980 Grid (EPSG:2326) with the seven-parameter (Helmert) datum transformation used by EPSG and PROJ. Points are mapped to the unsimplified SSUG, LSUG, STPUG, LTPUG and District Council District boundaries. SU and TPU codes are matched through the GHESI lookup table.</footer>
 <script src="lib/proj4.js?v=5"></script>
 <script src="lib/xlsx.full.min.js?v=6"></script>
-<script src="app.js?v=23"></script>
+<script src="app.js?v=24"></script>
 </body>
 </html>

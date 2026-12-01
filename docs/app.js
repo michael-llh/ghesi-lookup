@@ -749,11 +749,20 @@
     if (c.type === "mean" && typeof v === "number") return v.toFixed(1);
     return v;
   }
-  function fixHead() { /* keep the second header row below the first when the table scrolls */
-    var tr = $("preview").querySelectorAll("thead tr");
-    if (tr.length < 2) return;
-    var h = tr[0].getBoundingClientRect().height;
-    if (h) Array.prototype.forEach.call(tr[1].children, function (c) { c.style.top = h + "px"; });
+  function fixHead() { /* column headers sit in their own fixed table above the scrolling body, so the scroll bar starts below them */
+    var pv = $("preview"), th = pv.querySelector("thead"), ph = $("phead");
+    if (!th) return;
+    var cells = pv.querySelectorAll("tbody tr:first-child td");
+    if (!cells.length || !cells[0].getBoundingClientRect().width) return;
+    var w = Array.prototype.map.call(cells, function (c) { return c.getBoundingClientRect().width; });
+    var total = w.reduce(function (x, y) { return x + y; }, 0);
+    var cg = "<colgroup>" + w.map(function (x) { return '<col style="width:' + x + 'px">'; }).join("") + "</colgroup>";
+    ph.innerHTML = cg; ph.appendChild(th);
+    ph.style.tableLayout = "fixed"; ph.style.width = total + "px";
+    var cgb = pv.querySelector("colgroup"); if (cgb) cgb.remove();
+    pv.insertAdjacentHTML("afterbegin", cg);
+    pv.style.tableLayout = "fixed"; pv.style.width = total + "px";
+    $("rhead").scrollLeft = $("rbody").scrollLeft;
   }
   function renderTable() {
     var res = state.last, si = res.inCols, sel = curSel();
@@ -774,6 +783,7 @@
         return "<td" + (cls ? ' class="' + cls + '"' : "") + ">" + esc(fmtCell(v.cols[i], x)) + "</td>";
       }).join("") + "</tr>";
     });
+    $("phead").innerHTML = ""; $("preview").style.tableLayout = ""; $("preview").style.width = ""; $("phead").style.width = "";
     $("preview").innerHTML = html + "</tbody>";
     var any = MODE_LEVELS[res.mode].some(function (l) { return sel[l]; });
     $("dl-xlsx").disabled = !any; $("dl-csv").disabled = !any;
@@ -809,7 +819,8 @@
   }
 
   /* ---- wire up ---- */
-  window.addEventListener("resize", fixHead);
+  window.addEventListener("resize", function () { if ($("phead").querySelector("thead")) { var t = $("phead").querySelector("thead"); $("preview").insertBefore(t, $("preview").firstChild); var cg0 = $("preview").querySelector("colgroup"); if (cg0) cg0.remove(); $("preview").style.tableLayout = ""; $("preview").style.width = ""; fixHead(); } });
+  $("rbody").addEventListener("scroll", function () { $("rhead").scrollLeft = $("rbody").scrollLeft; });
   var stash = {};
   document.querySelectorAll(".tab").forEach(function (b) {
     b.addEventListener("click", function () {
