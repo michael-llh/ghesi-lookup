@@ -174,11 +174,11 @@
   /* Columns after the original ones: layer-1 group and layer-2 label ("Status" has no group). */
   function leadCols(mode, system) {
     if (mode === "coord") return (system === "wgs84"
-      ? [["Input coordinates (WGS84)", "Latitude"], ["Input coordinates (WGS84)", "Longitude"]]
-      : [["Input coordinates (HK1980 Grid)", "Northing"], ["Input coordinates (HK1980 Grid)", "Easting"]]
+      ? [["Input", "Latitude (WGS84)"], ["Input", "Longitude (WGS84)"]]
+      : [["Input", "Northing (HK1980 Grid)"], ["Input", "Easting (HK1980 Grid)"]]
     ).concat([["Mapped geographical units", "District Council District"], ["Mapped geographical units", "Tertiary Planning Unit"], ["Mapped geographical units", "Subunit"]]);
-    if (mode === "su") return [["Input Subunit (SU)", "SU"], ["Input Subunit (SU)", "Name of SU"]];
-    return [["Input Tertiary Planning Unit (TPU)", "TPU"]];
+    if (mode === "su") return [["Input", "Subunit (SU)"], ["Input", "Name of Subunit (SU)"]];
+    return [["Input", "Tertiary Planning Unit (TPU)"]];
   }
   function leadHead(mode, system) { return ["Status"].concat(leadCols(mode, system).map(function (c) { return c[1]; })); }
 
@@ -385,7 +385,7 @@
     var thin = { style: "thin", color: { rgb: "000000" } }, border = { top: thin, bottom: thin, left: thin, right: thin };
     for (var rr = 0; rr <= range.e.r; rr++) for (var cc = 0; cc <= range.e.c; cc++) {
       var ref = XLSX.utils.encode_cell({ r: rr, c: cc }), cl = ws[ref];
-      if (!cl) cl = ws[ref] = { t: "z" };
+      if (!cl) cl = ws[ref] = { t: "s", v: "" }; /* empty and merged cells keep their borders */
       var head = rr < 2;
       cl.s = { font: { name: "Times New Roman", sz: 10, bold: head }, border: border,
         alignment: head ? { horizontal: "center", vertical: "center", wrapText: true } : { vertical: "center" } };
@@ -800,7 +800,7 @@
   $("col-b").addEventListener("change", clearResults);
   $("run").addEventListener("click", run);
   $("dl-xlsx").addEventListener("click", function () {
-    if (state.last) root.XLSX.writeFile(buildWorkbook(state.last, curSel()), fileBase() + ".xlsx");
+    if (state.last) root.XLSX.writeFile(buildWorkbook(state.last, curSel()), fileBase() + ".xlsx", { bookSST: true });
   });
   $("dl-csv").addEventListener("click", function () {
     if (!state.last) return;
