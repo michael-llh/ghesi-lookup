@@ -40,13 +40,13 @@
     if (isNaN(a) || isNaN(b)) return { error: "Missing or non-numeric coordinate" };
     if (system === "wgs84") {
       if (within(a, RANGE.lat) && within(b, RANGE.lon)) return { lat: a, lon: b };
-      if (within(b, RANGE.lat) && within(a, RANGE.lon)) return { lat: b, lon: a, note: "latitude and longitude swapped" };
+      if (within(b, RANGE.lat) && within(a, RANGE.lon)) return { lat: b, lon: a, note: "Latitude and Longitude swapped" };
       if (a > 1000 && b > 1000) return { error: "Values look like HK1980 Grid; select \"Northing and Easting (HK1980)\"" };
-      return { error: "Outside Hong Kong latitude/longitude range" };
+      return { error: "Outside Hong Kong Latitude/Longitude range" };
     }
     if (within(a, RANGE.n) && within(b, RANGE.e)) return { n: a, e: b };
     if (a > RANGE.n[1] && within(a, RANGE.e) && within(b, RANGE.n)) return { n: b, e: a, note: "northing and easting swapped" };
-    if (Math.abs(a) < 200 && Math.abs(b) < 200) return { error: "Values look like latitude/longitude; select \"Latitude and longitude (WGS84)\"" };
+    if (Math.abs(a) < 200 && Math.abs(b) < 200) return { error: "Values look like Latitude/Longitude; select \"Latitude and Longitude (WGS84)\"" };
     return { error: "Outside HK1980 Grid range for Hong Kong" };
   }
 
@@ -125,7 +125,7 @@
   function matchCoord(first, second, system) {
     projs();
     var c = checkCoord(first, second, system);
-    var lead = [null, null, null, null, null, null, null];
+    var lead = [null, null, null, null, null];
     if (c.error) return { status: c.error, cells: lead, ids: {} };
     var x, y, lat, lon;
     if (system === "wgs84") { lat = c.lat; lon = c.lon; var g = toGrid.forward([lon, lat]); x = g[0]; y = g[1]; }
@@ -136,21 +136,21 @@
     ["ssug", "lsug", "stpug", "ltpug"].forEach(function (l) { ids[l] = row ? row[l] : null; });
     GEO_LEVELS.forEach(function (l) { if (!ids[l]) miss.push(LEVEL_LABEL[l]); });
     var status = miss.length === GEO_LEVELS.length ? "Outside GHESI coverage" :
-      miss.length ? "Partly matched (outside " + miss.join(", ") + ")" : "Matched";
+      miss.length ? "Partly mapped (outside " + miss.join(", ") + ")" : "Mapped";
     if (c.note) status += " (" + c.note + ")";
     if (suCode && !row) status += "; Subunit " + suCode + " not found in lookup table";
     status += noHH(ids);
     return {
       status: status, ids: ids,
-      cells: [Math.round(lat * 1e6) / 1e6, Math.round(lon * 1e6) / 1e6, Math.round(y * 100) / 100, Math.round(x * 100) / 100,
-        suCode || null, suCode ? fmtSU(suCode) : null, ids.dc && data.units.dc[ids.dc] ? data.units.dc[ids.dc].n : null] /* mapped Subunit and District for reference */
+      cells: (system === "wgs84" ? [Math.round(lat * 1e6) / 1e6, Math.round(lon * 1e6) / 1e6] : [Math.round(y * 100) / 100, Math.round(x * 100) / 100]).concat([
+        ids.dc && data.units.dc[ids.dc] ? data.units.dc[ids.dc].n : null, suCode ? suCode.slice(0, 3) : null, suCode ? suCode.slice(3) : null]) /* mapped units: District Council District, TPU (first 3 digits), SU (last 2 digits) */
     };
   }
 
   function groupStatus(levels, ids, missingWord) {
     var bad = levels.filter(function (l) { return ids[l] && !data.units[l][ids[l]]; });
     var none = levels.filter(function (l) { return !ids[l]; });
-    var s = "Matched";
+    var s = "Mapped";
     if (none.length) s += "; no " + none.map(function (l) { return LEVEL_LABEL[l]; }).join(", ") + " in " + missingWord;
     if (bad.length) s += "; " + bad.map(function (l) { return LEVEL_LABEL[l] + " " + ids[l]; }).join(", ") + " not found in GHESI data";
     return s + noHH(ids);
@@ -171,11 +171,16 @@
     return { status: groupStatus(["stpug", "ltpug"], t, "lookup table"), cells: [code], ids: t };
   }
 
-  function leadHead(mode) {
-    if (mode === "coord") return ["Status", "Latitude (WGS84)", "Longitude (WGS84)", "Northing (HK1980)", "Easting (HK1980)", "Mapped SU (code)", "Mapped SU (name)", "Mapped DCD"];
-    if (mode === "su") return ["Status", "SU", "Name of SU"];
-    return ["Status", "TPU"];
+  /* Columns after the original ones: layer-1 group and layer-2 label ("Status" has no group). */
+  function leadCols(mode, system) {
+    if (mode === "coord") return (system === "wgs84"
+      ? [["Input coordinates (WGS84)", "Latitude"], ["Input coordinates (WGS84)", "Longitude"]]
+      : [["Input coordinates (HK1980 Grid)", "Northing"], ["Input coordinates (HK1980 Grid)", "Easting"]]
+    ).concat([["Mapped geographical units", "District Council District"], ["Mapped geographical units", "Tertiary Planning Unit"], ["Mapped geographical units", "Subunit"]]);
+    if (mode === "su") return [["Input Subunit (SU)", "SU"], ["Input Subunit (SU)", "Name of SU"]];
+    return [["Input Tertiary Planning Unit (TPU)", "TPU"]];
   }
+  function leadHead(mode, system) { return ["Status"].concat(leadCols(mode, system).map(function (c) { return c[1]; })); }
 
   /* records: [{orig: [...cells], a: value, b: value}] ; inHead: original headers */
   function buildRow(mode, rec, system) {
@@ -197,24 +202,29 @@
   /* Columns of the table for the selected levels. Level blocks follow the layout written by unitVals(). */
   function outputColumns(res, sel) {
     var mode = res.mode, cols = [], i;
-    var start = res.inCols + leadHead(mode).length;
-    for (i = 0; i < start; i++) cols.push({ label: res.head[i], idx: i, type: i < res.inCols ? "in" : "lead" });
+    var lc = leadCols(mode, res.system);
+    var start = res.inCols + 1 + lc.length;
+    for (i = 0; i < start; i++) {
+      var k = i - res.inCols - 1, g = k >= 0 ? lc[k][0] : null; /* original columns and Status have no layer-1 group */
+      cols.push({ label: res.head[i], flat: g ? g + " – " + res.head[i] : res.head[i], group: g, idx: i, type: i < res.inCols ? "in" : "lead" });
+    }
     MODE_LEVELS[mode].forEach(function (l) {
       var s = start, dc = l === "dc";
       start += dc ? 17 : 16;
       if (sel && sel[l] === false) return;
-      var L = LEVEL_LABEL[l], p = L + " – ";
-      if (!dc) cols.push({ label: p + EXACT.id[l], idx: s, type: "id", level: l });
-      cols.push({ label: p + EXACT.name[l], idx: s + 1, type: "name", level: l });
+      var L = LEVEL_LABEL[l], p = L + " – ", g = "GHESI attributes – " + LEVEL_FULL[l] + " (" + L + ") level";
+      var add = function (lab, idx, type) { cols.push({ label: lab, flat: p + lab, group: g, idx: idx, type: type, level: l }); };
+      if (!dc) add(EXACT.id[l], s, "id");
+      add(EXACT.name[l], s + 1, "name");
       var m = s + 2 + (dc ? 1 : 0);
-      for (var d = 0; d < 10; d++) cols.push({ label: p + EXACT.dec[d], idx: m + 4 + d, type: "dec", level: l });
-      cols.push({ label: p + EXACT.mean, idx: m, type: "mean", level: l });
+      for (var d = 0; d < 10; d++) add(EXACT.dec[d], m + 4 + d, "dec");
+      add(EXACT.mean, m, "mean");
     });
     return cols;
   }
   function viewOf(res, sel) {
     var cols = outputColumns(res, sel);
-    return { cols: cols, head: cols.map(function (c) { return c.label; }),
+    return { cols: cols, head: cols.map(function (c) { return c.flat; }), layer1: cols.map(function (c) { return c.group; }), layer2: cols.map(function (c) { return c.label; }),
       rows: res.rows.map(function (r) { return cols.map(function (c) { return r[c.idx] === undefined ? null : r[c.idx]; }); }) };
   }
 
@@ -252,8 +262,8 @@
     return res;
   }
 
-  function buildHead(mode, inHead) {
-    var h = inHead.concat(leadHead(mode));
+  function buildHead(mode, inHead, system) {
+    var h = inHead.concat(leadHead(mode, system));
     MODE_LEVELS[mode].forEach(function (l) { h = h.concat(unitCols(l)); });
     return h;
   }
@@ -344,17 +354,25 @@
   /* ---------- output files ---------- */
   function resultSheet(res, v) {
     var XLSX = root.XLSX;
-    var ws = XLSX.utils.aoa_to_sheet([v.head].concat(v.rows));
+    var ws = XLSX.utils.aoa_to_sheet([v.layer1.map(function (g, i) { return g === null ? v.layer2[i] : g; }), v.layer2.map(function (l, i) { return v.layer1[i] === null ? null : l; })].concat(v.rows));
+    var merges = [], n = v.cols.length;
+    for (var q = 0; q < n; q++) {
+      if (v.layer1[q] === null) { merges.push({ s: { r: 0, c: q }, e: { r: 1, c: q } }); continue; }
+      var q2 = q; while (q2 + 1 < n && v.layer1[q2 + 1] === v.layer1[q]) q2++;
+      if (q2 > q) merges.push({ s: { r: 0, c: q }, e: { r: 0, c: q2 } });
+      q = q2;
+    }
+    ws["!merges"] = merges;
     var range = XLSX.utils.decode_range(ws["!ref"]);
     for (var c = 0; c <= range.e.c; c++) {
       var fmt = v.cols[c].type === "dec" ? "0.0%" : v.cols[c].type === "mean" ? "0.0" : null;
       if (!fmt) continue;
-      for (var r = 1; r <= range.e.r; r++) {
+      for (var r = 2; r <= range.e.r; r++) {
         var cell = ws[XLSX.utils.encode_cell({ r: r, c: c })];
         if (cell && cell.t === "n") cell.z = fmt;
       }
     }
-    ws["!cols"] = v.head.map(function (h) { return { wch: Math.min(Math.max(String(h).length, 10), 40) }; });
+    ws["!cols"] = v.layer2.map(function (h) { return { wch: Math.min(Math.max(String(h).length, 10), 40) }; });
     return ws;
   }
   function buildWorkbook(res, sel) {
@@ -389,9 +407,9 @@
 
   var TEXT = {
     coord: {
-      wgs84: { a: "Latitude", b: "Longitude", ex: "22.2853, 114.1588\n22.2793, 114.1613\n22.2759, 114.1503\n22.3033, 114.1602\n22.2945, 114.1727", exNote: "Example shown: IFC, Bank of China Tower, Peak Tower, ICC and Hong Kong Space Museum.",
-        hint: "One point per line: <b>latitude, longitude</b> in decimal degrees (e.g. <code>22.2853, 114.1588</code>). Commas, tabs or spaces may separate the values." },
-      hk1980: { a: "Northing", b: "Easting", ex: "816268, 834405\n815604, 834663\n815227, 833529\n818261, 834550\n817287, 835838", exNote: "Example shown: IFC, Bank of China Tower, Peak Tower, ICC and Hong Kong Space Museum.",
+      wgs84: { a: "Latitude", b: "Longitude", ex: "22.2853, 114.1588\n22.2793, 114.1613\n22.2759, 114.1503\n22.2945, 114.1727", exNote: "Example shown: IFC, Bank of China Tower, Peak Tower and Hong Kong Space Museum.",
+        hint: "One point per line: <b>Latitude, Longitude</b> in decimal degrees (e.g. <code>22.2853, 114.1588</code>). Commas, tabs or spaces may separate the values." },
+      hk1980: { a: "Northing", b: "Easting", ex: "816268, 834405\n815604, 834663\n815227, 833529\n817287, 835838", exNote: "Example shown: IFC, Bank of China Tower, Peak Tower and Hong Kong Space Museum.",
         hint: "One point per line: <b>northing, easting</b> in metres (e.g. <code>816268, 834405</code>). Commas, tabs or spaces may separate the values." }
     },
     su: { a: "SU code", ex: "11101\n11102\n113/24\n212/01\n652/01", hint: "One SU code per line, as <code>11101</code> or <code>111/01</code>." },
@@ -438,7 +456,7 @@
     renumber();
     $("paste-hint").innerHTML = t.hint;
     $("input").placeholder = t.ex;
-    $("ex-note").textContent = t.exNote ? t.exNote + " Start typing or paste to replace it." : "The example above disappears once text is entered.";
+    $("ex-note").textContent = t.exNote ? t.exNote : "The example above disappears once text is entered.";
     $("mode-title").textContent = { coord: "Lookup by Geocode", su: "Lookup by Subunit (SU)", tpu: "Lookup by Tertiary Planning Unit (TPU)" }[state.mode];
     checkLookup();
     $("col-b-wrap").classList.toggle("hidden", state.mode !== "coord");
@@ -462,7 +480,7 @@
   function selectFile(file) {
     state.pending = file; state.file = null;
     $("drop-sub").textContent = "Selected: " + file.name;
-    $("upload-go").classList.remove("hidden"); $("upload-go").disabled = false; $("upload-go").textContent = "Upload";
+    $("upload-go").classList.remove("hidden"); $("upload-go").disabled = false; $("upload-go").textContent = "Upload"; $("upload-clear").classList.add("hidden");
     $("step-cols").classList.add("hidden"); renumber(); clearResults(); setStatus("");
   }
   function readFile(file) {
@@ -475,7 +493,7 @@
         $("sheet").innerHTML = wb.SheetNames.map(function (s) { return "<option>" + esc(s) + "</option>"; }).join("");
         $("sheet-wrap").classList.toggle("hidden", wb.SheetNames.length < 2);
         $("drop-sub").textContent = "Uploaded: " + file.name + " (" + Math.max(0, sheetRows().length - 1) + " data rows read)";
-        $("upload-go").classList.add("hidden");
+        $("upload-go").classList.add("hidden"); $("upload-clear").classList.remove("hidden");
         $("step-cols").classList.remove("hidden");
         renumber();
         fillColumns();
@@ -608,17 +626,17 @@
     var needLoad = !data.units || !data.lookup || (mode === "coord" && !data.geom.dc);
     var loadShare = needLoad ? 0.5 : 0;
     setStatus("");
-    setProgress(0, needLoad ? "Loading boundaries (first run only)…" : "Matching…");
+    setProgress(0, needLoad ? "Loading boundaries (first run only)…" : "Mapping…");
     ensureData(mode, function (f) { setProgress(f * loadShare, "Loading reference data…"); }).then(function () {
-      var head = buildHead(mode, c.inHead), rows = [], i = 0, n = c.recs.length;
-      setProgress(loadShare, "Matching " + n + " record" + (n === 1 ? "" : "s") + "…");
+      var head = buildHead(mode, c.inHead, system), rows = [], i = 0, n = c.recs.length;
+      setProgress(loadShare, "Mapping " + n + " record" + (n === 1 ? "" : "s") + "…");
       (function batch() {
         var end = Math.min(i + 200, n);
         for (; i < end; i++) rows.push(buildRow(mode, c.recs[i], system));
-        setProgress(loadShare + (1 - loadShare) * (i / n), "Matching… " + i + " of " + n);
+        setProgress(loadShare + (1 - loadShare) * (i / n), "Mapping… " + i + " of " + n);
         if (i < n) { setTimeout(batch, 0); return; }
-        state.last = { unrounded: data.unr ? data.unrName : null, mode: mode, head: head, rows: rows, inCols: c.inHead.length, modeLabel: MODE_LABEL[mode] +
-          (mode === "coord" ? (system === "wgs84" ? " – Latitude and longitude (WGS84)" : " – Northing and Easting (HK1980)") : "") };
+        state.last = { system: system, unrounded: data.unr ? data.unrName : null, mode: mode, head: head, rows: rows, inCols: c.inHead.length, modeLabel: MODE_LABEL[mode] +
+          (mode === "coord" ? (system === "wgs84" ? " – Latitude and Longitude (WGS84)" : " – Northing and Easting (HK1980)") : "") };
         render(state.last);
         setProgress(1, "Done");
         $("run").disabled = false;
@@ -647,11 +665,19 @@
   function renderTable() {
     var res = state.last, si = res.inCols, sel = curSel();
     var v = viewOf(res, sel);
-    var html = "<thead><tr>" + v.head.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") + "</tr></thead><tbody>";
+    var r1 = "", r2 = "", q, n = v.cols.length;
+    for (q = 0; q < n; q++) {
+      if (v.layer1[q] === null) { r1 += '<th rowspan="2">' + esc(v.layer2[q]) + "</th>"; continue; }
+      var q2 = q; while (q2 + 1 < n && v.layer1[q2 + 1] === v.layer1[q]) q2++;
+      r1 += '<th class="grp" colspan="' + (q2 - q + 1) + '">' + esc(v.layer1[q]) + "</th>";
+      for (var z = q; z <= q2; z++) r2 += "<th>" + esc(v.layer2[z]) + "</th>";
+      q = q2;
+    }
+    var html = "<thead><tr>" + r1 + "</tr><tr>" + r2 + "</tr></thead><tbody>";
     v.rows.slice(0, 50).forEach(function (r) {
       html += "<tr>" + r.map(function (x, i) {
         var s = String(x === null ? "" : x);
-        var cls = i === si ? (/^Matched/.test(s) ? "ok" : /^Partly/.test(s) ? "mid" : "bad") : "";
+        var cls = i === si ? (/^Mapped/.test(s) ? "ok" : /^Partly/.test(s) ? "mid" : "bad") : "";
         return "<td" + (cls ? ' class="' + cls + '"' : "") + ">" + esc(fmtCell(v.cols[i], x)) + "</td>";
       }).join("") + "</tr>";
     });
@@ -664,13 +690,13 @@
   function render(res) {
     var si = res.inCols;
     var ok = 0, part = 0;
-    res.rows.forEach(function (r) { var s = String(r[si]); if (/^Matched/.test(s)) ok++; else if (/^Partly/.test(s)) part++; });
+    res.rows.forEach(function (r) { var s = String(r[si]); if (/^Mapped/.test(s)) ok++; else if (/^Partly/.test(s)) part++; });
     var fail = res.rows.length - ok - part;
     $("chips").innerHTML =
       '<span class="chip">Total <b>' + res.rows.length + '</b></span>' +
-      '<span class="chip good">Matched <b>' + ok + '</b></span>' +
-      (part ? '<span class="chip mid">Partly matched <b>' + part + '</b></span>' : "") +
-      '<span class="chip ' + (fail ? "badc" : "") + '">Not matched <b>' + fail + '</b></span>';
+      '<span class="chip good">Mapped <b>' + ok + '</b></span>' +
+      (part ? '<span class="chip mid">Partly mapped <b>' + part + '</b></span>' : "") +
+      '<span class="chip ' + (fail ? "badc" : "") + '">Not mapped <b>' + fail + '</b></span>';
     var sel = curSel();
     $("level-boxes").innerHTML = MODE_LEVELS[res.mode].slice().reverse().map(function (l) {
       return '<label><input type="checkbox" data-level="' + l + '"' + (sel[l] ? " checked" : "") + '> ' + LEVEL_FULL[l] + ' (' + LEVEL_LABEL[l] + ')</label>';
@@ -699,6 +725,11 @@
     r.addEventListener("change", function () { state.source = r.value; refresh(); });
   });
   $("file").addEventListener("change", function (e) { if (e.target.files[0]) { selectFile(e.target.files[0]); } });
+  $("upload-clear").addEventListener("click", function (e) { /* Remove: back to the empty upload box */
+    e.stopPropagation(); state.pending = null; state.file = null; $("file").value = "";
+    $("drop-sub").textContent = ".xlsx, .xls or .csv"; $("upload-clear").classList.add("hidden"); $("upload-go").classList.add("hidden");
+    $("step-cols").classList.add("hidden"); renumber(); clearResults(); setStatus("");
+  });
   $("upload-go").addEventListener("click", function (e) { e.stopPropagation(); if (state.pending) { $("upload-go").disabled = true; $("upload-go").textContent = "Uploading…"; readFile(state.pending); } });
   $("pick").addEventListener("click", function (e) { e.stopPropagation(); $("file").click(); });
   $("drop").addEventListener("click", function () { $("file").click(); });
@@ -744,7 +775,7 @@
   $("unr-clear").addEventListener("click", function () {
     data.unr = null; data.unrName = null; unrPending = null; $("unr-file").value = "";
     $("unr-clear").classList.add("hidden"); $("unr-go").classList.add("hidden");
-    $("unr-sub").textContent = ".xlsx or .xls"; unrStatus("Not used: the rounded Data Download figures are shown."); clearResults();
+    $("unr-sub").textContent = ".xlsx or .xls"; unrStatus(""); clearResults();
   });
   $("sheet").addEventListener("change", function () { state.file.sheet = $("sheet").value; fillColumns(); clearResults(); });
   $("col-a").addEventListener("change", clearResults);

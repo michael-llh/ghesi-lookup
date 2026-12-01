@@ -55,11 +55,18 @@
   textarea { display:block; width:100%; height:240px; resize:none; font:14px/1.5 Consolas, "Courier New", monospace; padding:10px 12px; border:1px solid var(--line); border-radius:6px; margin-top:4px; }
   textarea:focus, select:focus { outline:2px solid #b9a3df; outline-offset:1px; }
   .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px; }
-  .drop { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; height:240px; margin-top:4px; border:2px dashed #b9a3df; border-radius:8px; padding:26px; text-align:center; background:#fbfaff; color:var(--muted); cursor:pointer; }
+  .drop { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:270px; margin-top:4px; border:2px dashed #b9a3df; border-radius:8px; padding:20px; text-align:center; background:#fbfaff; color:var(--muted); cursor:pointer; }
   .drop-icon { font-size:34px; color:var(--primary); line-height:1; }
   .drop-main { font-size:17px; font-weight:600; color:var(--title); }
   .drop-or { font-size:13px; }
   .drop-sub { font-size:13px; margin-top:4px; }
+  label.btn { display:inline-block; line-height:1.15; box-sizing:border-box; }
+  .btn { line-height:1.15; }
+  th.grp { text-align:center; border-bottom:1px solid var(--line); }
+  .drop-line { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:4px; }
+  .drop-line .drop-sub { margin-top:0; }
+  .drop .btn.mini { height:22px; padding:0 9px; font-size:12px; border-radius:4px; }
+  .drop .btn { margin:0; height:40px; padding:0 20px; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; }
   .visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); opacity:0; }
   .progress { margin-top:14px; }
   .progress.hidden { display:none; }
@@ -106,7 +113,7 @@
   .stack { display:grid; }
   .stack > .panel { grid-area:1 / 1; display:flex; flex-direction:column; }
   .stack > .panel.off { visibility:hidden; }
-  .stack .drop { flex:1; height:auto; min-height:240px; margin-top:4px; }
+  .stack .drop { flex:1; height:auto; min-height:270px; margin-top:4px; }
   .stack .note { margin:8px 0 0; }
   .note { color:var(--muted); font-size:13px; margin:8px 0 0; }
   .downloads { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
@@ -141,7 +148,7 @@
     <h2 class="step-h"><span class="stepnum">1</span>Choose a coordinate system</h2>
     <div class="choices">
       <label class="choice"><input type="radio" name="system" value="wgs84" checked>
-        <div><b>Latitude and longitude (WGS84)</b><span>Decimal degrees, e.g. 22.2853, 114.1588</span></div></label>
+        <div><b>Latitude and Longitude (WGS84)</b><span>Decimal degrees, e.g. 22.2853, 114.1588</span></div></label>
       <label class="choice"><input type="radio" name="system" value="hk1980">
         <div><b>Northing and Easting (HK1980)</b><span>HK1980 Grid in metres, e.g. 816268, 834405</span></div></label>
     </div>
@@ -153,7 +160,7 @@
       <label class="choice"><input type="radio" name="source" value="paste" checked>
         <div><b>Paste a list</b><span>Copy from Excel or type one record per line</span></div></label>
       <label class="choice"><input type="radio" name="source" value="upload">
-        <div><b>Upload a file</b><span>Excel (.xlsx, .xls) or CSV; the original columns are kept in the output</span></div></label>
+        <div><b>Upload a file</b><span>Excel (.xlsx, .xls) or CSV</span></div></label>
     </div>
 
     <div class="stack" style="margin-top:14px">
@@ -169,17 +176,16 @@
           <div class="drop-main">Drag and drop an Excel or CSV file here</div>
           <div class="drop-or">or</div>
           <button class="btn primary" id="pick" type="button">Choose file</button>
-          <div class="drop-sub" id="drop-sub">.xlsx, .xls or .csv</div>
+          <div class="drop-line"><span class="drop-sub" id="drop-sub">.xlsx, .xls or .csv</span><button class="btn ghost mini hidden" id="upload-clear" type="button">Remove</button></div>
           <button class="btn primary hidden" id="upload-go" type="button">Upload</button>
           <input type="file" id="file" accept=".xlsx,.xls,.csv,text/csv" class="visually-hidden" tabindex="-1">
         </div>
-        <p class="note">The original columns are kept in the output.</p>
       </div>
     </div>
   </section>
 
   <section class="step hidden" id="step-cols">
-    <h2 class="step-h"><span class="stepnum">3</span>Match the columns</h2>
+    <h2 class="step-h"><span class="stepnum">3</span>Map the columns</h2>
     <p class="filemeta" style="margin-top:0"><b id="file-name"></b> · <span id="file-rows"></span></p>
     <div class="fields">
       <div class="field" id="sheet-wrap"><label for="sheet">Sheet</label><select id="sheet"></select></div>
@@ -193,17 +199,16 @@
   <section class="step" id="step-unr">
     <h2 class="step-h"><span class="stepnum">3</span>Use unrounded figures (optional)</h2>
     <p class="help" style="margin-top:0">By default, the figures come from the rounded Data Download files. To output unrounded figures instead, choose or drop the unrounded GHESI Excel file (sheets DC, LTPUG, STPUG, LSUG and SSUG), then click Upload.</p>
-    <div class="drop" id="unr-drop" tabindex="0" role="button" aria-label="Choose the unrounded file or drop it here" style="min-height:0;height:auto;padding:18px">
+    <div class="drop" id="unr-drop" tabindex="0" role="button" aria-label="Choose the unrounded file or drop it here">
       <div class="drop-icon" aria-hidden="true">&#8679;</div>
       <div class="drop-main">Drag and drop the unrounded Excel file here</div>
       <div class="drop-or">or</div>
-      <label class="btn primary" id="unr-pick" for="unr-file" style="display:inline-block">Choose file</label>
-      <div class="drop-sub" id="unr-sub">.xlsx or .xls</div>
+      <label class="btn primary" id="unr-pick" for="unr-file">Choose file</label>
+      <div class="drop-line"><span class="drop-sub" id="unr-sub">.xlsx or .xls</span><button class="btn ghost mini hidden" id="unr-clear" type="button">Remove</button></div>
       <button class="btn primary hidden" id="unr-go" type="button">Upload</button>
-      <button class="btn ghost hidden" id="unr-clear" type="button">Remove</button>
       <input type="file" id="unr-file" accept=".xlsx,.xls" class="visually-hidden" tabindex="-1">
     </div>
-    <p class="note" id="unr-status">Not used: the rounded Data Download figures are shown. The file stays in the browser.</p>
+    <p class="note" id="unr-status"></p>
   </section>
 
   <section class="step">
@@ -222,7 +227,7 @@
     <h2 class="step-h"><span class="stepnum">4</span>Review and download the results</h2>
     <div class="chips" id="chips"></div>
     <fieldset class="levels" id="levels"><legend>Select results at the desired level of geographical units</legend><div id="level-boxes"></div>
-      <p class="note" style="margin-top:6px">More than one level may be selected. For each level selected, the matched geographical unit, the frequency distribution of study households by decile (1st to 10th) and the mean GHESI decile are shown.</p></fieldset>
+      <p class="note" style="margin-top:6px">More than one level may be selected. For each level selected, the mapped geographical unit, the frequency distribution of study households by decile (1st to 10th) and the mean GHESI decile are shown.</p></fieldset>
     <div class="tablewrap"><table id="preview"></table></div>
     <p class="note" id="preview-note"></p>
     <div class="downloads">
@@ -231,9 +236,9 @@
     </div>
   </section>
 </main>
-<footer id="footer">Source: GHESI 2021 data download files. Latitude and longitude (WGS84) are converted to HK1980 Grid (EPSG:2326) with the seven-parameter (Helmert) datum transformation used by EPSG and PROJ. Points are matched to the unsimplified SSUG, LSUG, STPUG, LTPUG and District Council District boundaries. SU and TPU codes are matched through the GHESI lookup table.</footer>
+<footer id="footer">Source: GHESI 2021 data download files. Latitude and Longitude (WGS84) are converted to HK1980 Grid (EPSG:2326) with the seven-parameter (Helmert) datum transformation used by EPSG and PROJ. Points are mapped to the unsimplified SSUG, LSUG, STPUG, LTPUG and District Council District boundaries. SU and TPU codes are matched through the GHESI lookup table.</footer>
 <script src="lib/proj4.js?v=5"></script>
 <script src="lib/xlsx.full.min.js?v=5"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

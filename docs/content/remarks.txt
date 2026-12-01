@@ -36,7 +36,7 @@ Lookup the geographical units and GHESI decile distributions from a list of coor
 115
 
 [footer]
-Source: General Household Economic Status Index (GHESI) of Hong Kong 2021. Latitude and Longitude (WGS84) are converted to HK1980 Grid (EPSG:2326). Points are matched to the Subunit and District Council District boundaries to obtain GHESI distributions across SSUG, LSUG, STPUG, LTPUG and DCD levels.
+Source: General Household Economic Status Index (GHESI) of Hong Kong 2021. Latitude and Longitude (WGS84) are converted to HK1980 Grid (EPSG:2326). Points are mapped to the Subunit and District Council District boundaries to obtain GHESI distributions across SSUG, LSUG, STPUG, LTPUG and DCD levels.
 
 # Names beside the level tick boxes, one line per level, as  Abbreviation | Full name
 # (shown as "Full name (Abbreviation)")
@@ -56,6 +56,6 @@ LSUG | Large Subunit Group
 SSUG | Small Subunit Group
 1st (most well-off) to 10th (least well-off) | Frequency distribution of study households by decile
 Mean GHESI decile | Mean decile of study households in the geographical unit
-Coordinates | Latitude and longitude (WGS84) are converted to HK1980 Grid (EPSG:2326). Each point is matched by point-in-polygon to the Subunit and DCD boundaries; SSUG, LSUG, STPUG and LTPUG are then taken from the GHESI lookup table.
-TPU and SU | TPU and SU names are matched to groups through the GHESI lookup table.
-Blank values | Blank values indicate an unmatched input or a geographical unit with no study households.
+Coordinates | Latitude and Longitude (WGS84) are converted to HK1980 Grid (EPSG:2326). Each point is mapped by point-in-polygon to the Subunit and DCD boundaries; SSUG, LSUG, STPUG and LTPUG are then taken from the GHESI lookup table.
+TPU and SU | TPU and SU names are mapped to groups through the GHESI lookup table.
+Blank values | Blank values indicate an unmapped input or a geographical unit with no study households.
