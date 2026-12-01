@@ -192,18 +192,22 @@
 
   <section class="step" id="step-unr">
     <h2 class="step-h"><span class="stepnum">3</span>Use unrounded figures (optional)</h2>
-    <p class="help" style="margin-top:0">By default, the figures come from the rounded Data Download files. To output unrounded figures instead, choose the unrounded GHESI Excel file (sheets DC, LTPUG, STPUG, LSUG and SSUG), then click Upload. The file stays in the browser.</p>
-    <div class="row" style="margin-top:0">
-      <button class="btn ghost" id="unr-pick" type="button">Choose file</button>
+    <p class="help" style="margin-top:0">By default, the figures come from the rounded Data Download files. To output unrounded figures instead, choose or drop the unrounded GHESI Excel file (sheets DC, LTPUG, STPUG, LSUG and SSUG), then click Upload.</p>
+    <div class="drop" id="unr-drop" tabindex="0" role="button" aria-label="Choose the unrounded file or drop it here" style="min-height:0;height:auto;padding:18px">
+      <div class="drop-icon" aria-hidden="true">&#8679;</div>
+      <div class="drop-main">Drag and drop the unrounded Excel file here</div>
+      <div class="drop-or">or</div>
+      <button class="btn primary" id="unr-pick" type="button">Choose file</button>
+      <div class="drop-sub" id="unr-sub">.xlsx or .xls</div>
       <button class="btn primary hidden" id="unr-go" type="button">Upload</button>
       <button class="btn ghost hidden" id="unr-clear" type="button">Remove</button>
       <input type="file" id="unr-file" accept=".xlsx,.xls" class="visually-hidden" tabindex="-1">
     </div>
-    <p class="note" id="unr-status">Not used: the rounded Data Download figures are shown.</p>
+    <p class="note" id="unr-status">Not used: the rounded Data Download figures are shown. The file stays in the browser.</p>
   </section>
 
   <section class="step">
-    <h2 class="step-h"><span class="stepnum">3</span>Run the lookup</h2>
+    <h2 class="step-h"><span class="stepnum">3</span>Upload the file(s) and Run</h2>
     <div class="row" style="margin-top:0">
       <button class="btn primary big" id="run" type="button">Run</button>
       <span id="status" role="status"></span>

@@ -710,12 +710,20 @@
   /* optional unrounded file: chosen, then loaded into memory by the Upload button (nothing is sent anywhere) */
   var unrPending = null;
   function unrStatus(t, bad) { var e = $("unr-status"); e.textContent = t; e.classList.toggle("bad", !!bad); }
-  $("unr-pick").addEventListener("click", function () { $("unr-file").click(); });
-  $("unr-file").addEventListener("change", function (e) {
-    if (!e.target.files[0]) return;
-    unrPending = e.target.files[0]; $("unr-go").classList.remove("hidden"); $("unr-go").disabled = false; $("unr-go").textContent = "Upload";
-    unrStatus("Selected: " + unrPending.name);
-  });
+  function unrSelect(f) {
+    unrPending = f; $("unr-go").classList.remove("hidden"); $("unr-go").disabled = false; $("unr-go").textContent = "Upload";
+    $("unr-clear").classList.add("hidden"); $("unr-sub").textContent = "Selected: " + f.name; unrStatus("Click Upload to use this file.");
+  }
+  $("unr-pick").addEventListener("click", function (e) { e.stopPropagation(); $("unr-file").click(); });
+  $("unr-drop").addEventListener("click", function () { $("unr-file").click(); });
+  $("unr-drop").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("unr-file").click(); } });
+  $("unr-file").addEventListener("click", function (e) { e.stopPropagation(); });
+  $("unr-go").addEventListener("click", function (e) { e.stopPropagation(); });
+  $("unr-clear").addEventListener("click", function (e) { e.stopPropagation(); });
+  ["dragenter", "dragover"].forEach(function (ev) { $("unr-drop").addEventListener(ev, function (e) { e.preventDefault(); $("unr-drop").classList.add("over"); }); });
+  ["dragleave", "drop"].forEach(function (ev) { $("unr-drop").addEventListener(ev, function (e) { e.preventDefault(); $("unr-drop").classList.remove("over"); }); });
+  $("unr-drop").addEventListener("drop", function (e) { if (e.dataTransfer.files[0]) unrSelect(e.dataTransfer.files[0]); });
+  $("unr-file").addEventListener("change", function (e) { if (e.target.files[0]) unrSelect(e.target.files[0]); });
   $("unr-go").addEventListener("click", function () {
     if (!unrPending) return;
     $("unr-go").disabled = true; $("unr-go").textContent = "Uploading…";
@@ -725,7 +733,7 @@
         var r = parseUnrounded(root.XLSX.read(new Uint8Array(ev.target.result), { type: "array" }), root.XLSX);
         if (!r.total) throw new Error("no sheets named DC, LTPUG, STPUG, LSUG or SSUG with decile figures were found");
         data.unr = r.map; data.unrName = unrPending.name;
-        unrStatus("Unrounded figures loaded from " + unrPending.name + ": " + Object.keys(r.counts).map(function (k) { return LEVEL_LABEL[k] + " " + r.counts[k]; }).join(", ") + ". Click Run to apply.");
+        $("unr-sub").textContent = "Uploaded: " + unrPending.name; unrStatus("Unrounded figures loaded from " + unrPending.name + ": " + Object.keys(r.counts).map(function (k) { return LEVEL_LABEL[k] + " " + r.counts[k]; }).join(", ") + ". Click Run to apply.");
         $("unr-go").classList.add("hidden"); $("unr-clear").classList.remove("hidden"); clearResults();
       } catch (err) { unrStatus("The file could not be used: " + err.message, true); $("unr-go").disabled = false; $("unr-go").textContent = "Upload"; }
     };
@@ -734,7 +742,7 @@
   $("unr-clear").addEventListener("click", function () {
     data.unr = null; data.unrName = null; unrPending = null; $("unr-file").value = "";
     $("unr-clear").classList.add("hidden"); $("unr-go").classList.add("hidden");
-    unrStatus("Not used: the rounded Data Download figures are shown."); clearResults();
+    $("unr-sub").textContent = ".xlsx or .xls"; unrStatus("Not used: the rounded Data Download figures are shown."); clearResults();
   });
   $("sheet").addEventListener("change", function () { state.file.sheet = $("sheet").value; fillColumns(); clearResults(); });
   $("col-a").addEventListener("change", clearResults);
