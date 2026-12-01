@@ -468,14 +468,14 @@
 
   var TEXT = {
     coord: {
-      wgs84: { a: "Latitude", b: "Longitude", ex: "22.2853, 114.1588\n22.2793, 114.1613\n22.2759, 114.1503\n22.2945, 114.1727", exNote: "Example shown: Two International Finance Centre, Bank of China Tower, Peak Tower and Hong Kong Space Museum.",
+      wgs84: { a: "Latitude", b: "Longitude", ex: "22.2853, 114.1588\n22.2793, 114.1613\n22.2759, 114.1503\n22.2945, 114.1727", exNote: "",
         hint: "One point per line: <b>Latitude, Longitude</b> in decimal degrees (e.g. <code>22.2853, 114.1588</code>). Commas, tabs or spaces may separate the values." },
-      hk1980: { a: "Northing", b: "Easting", ex: "816268, 834405\n815604, 834663\n815227, 833529\n817287, 835838", exNote: "Example shown: Two International Finance Centre, Bank of China Tower, Peak Tower and Hong Kong Space Museum.",
+      hk1980: { a: "Northing", b: "Easting", ex: "816268, 834405\n815604, 834663\n815227, 833529\n817287, 835838", exNote: "",
         hint: "One point per line: <b>northing, easting</b> in metres (e.g. <code>816268, 834405</code>). Commas, tabs or spaces may separate the values." }
     },
     su: { a: "SU code", ex: "11101\n11102\n113/24\n212/01\n652/01", hint: "One SU code per line, as <code>11101</code> or <code>111/01</code>." },
     addr: { a: "Address", ex: "Two International Finance Centre, 8 Finance Street, Central\nBank of China Tower, 1 Garden Road, Central\nPeak Tower, 128 Peak Road\nHong Kong Space Museum, 10 Salisbury Road",
-      exNote: "Example shown: Two International Finance Centre, Bank of China Tower, Peak Tower and Hong Kong Space Museum.",
+      exNote: "",
       hint: "One address per line, in English or Chinese, with the building name or the street number and street name (e.g. <code>Two International Finance Centre, 8 Finance Street, Central</code>). A maximum of 1,000 addresses can be looked up per run.",
       intro: "Obtain the GHESI decile distributions across 5 levels of geographical units from a list of addresses. Each address is sent to the Address Lookup Service of the Government of the Hong Kong Special Administrative Region to find its location; the Excel or CSV file itself is not uploaded." },
     tpu: { a: "TPU code", ex: "111\n112\n113\n114\n115", hint: "One 3-digit TPU code per line (e.g. <code>111</code>)." }
@@ -522,7 +522,7 @@
     renumber();
     $("paste-hint").innerHTML = t.hint;
     $("input").placeholder = t.ex;
-    $("ex-note").textContent = t.exNote ? t.exNote : "The example above disappears once text is entered.";
+    $("ex-note").textContent = t.exNote || "";
     $("mode-title").textContent = { coord: "Lookup by Geocode", su: "Lookup by Subunit (SU)", tpu: "Lookup by Tertiary Planning Unit (TPU)", addr: "Lookup by Address" }[state.mode];
     checkLookup();
     $("col-b-wrap").classList.toggle("hidden", state.mode !== "coord");
