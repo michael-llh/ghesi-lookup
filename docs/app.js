@@ -125,7 +125,7 @@
   function matchCoord(first, second, system) {
     projs();
     var c = checkCoord(first, second, system);
-    var lead = [null, null, null, null];
+    var lead = [null, null, null, null, null, null, null];
     if (c.error) return { status: c.error, cells: lead, ids: {} };
     var x, y, lat, lon;
     if (system === "wgs84") { lat = c.lat; lon = c.lon; var g = toGrid.forward([lon, lat]); x = g[0]; y = g[1]; }
@@ -142,7 +142,8 @@
     status += noHH(ids);
     return {
       status: status, ids: ids,
-      cells: [Math.round(lat * 1e6) / 1e6, Math.round(lon * 1e6) / 1e6, Math.round(y * 100) / 100, Math.round(x * 100) / 100]
+      cells: [Math.round(lat * 1e6) / 1e6, Math.round(lon * 1e6) / 1e6, Math.round(y * 100) / 100, Math.round(x * 100) / 100,
+        fmtSU(suCode), row ? row.n : null, ids.dc && data.units.dc[ids.dc] ? data.units.dc[ids.dc].n : null] /* mapped Subunit and District for reference */
     };
   }
 
@@ -171,7 +172,7 @@
   }
 
   function leadHead(mode) {
-    if (mode === "coord") return ["Status", "Latitude (WGS84)", "Longitude (WGS84)", "Northing (HK1980)", "Easting (HK1980)"];
+    if (mode === "coord") return ["Status", "Latitude (WGS84)", "Longitude (WGS84)", "Northing (HK1980)", "Easting (HK1980)", "Mapped SU", "Name of mapped SU", "Mapped DCD"];
     if (mode === "su") return ["Status", "SU", "Name of SU"];
     return ["Status", "TPU"];
   }
