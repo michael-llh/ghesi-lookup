@@ -749,6 +749,12 @@
     if (c.type === "mean" && typeof v === "number") return v.toFixed(1);
     return v;
   }
+  function fixHead() { /* keep the second header row below the first when the table scrolls */
+    var tr = $("preview").querySelectorAll("thead tr");
+    if (tr.length < 2) return;
+    var h = tr[0].getBoundingClientRect().height;
+    if (h) Array.prototype.forEach.call(tr[1].children, function (c) { c.style.top = h + "px"; });
+  }
   function renderTable() {
     var res = state.last, si = res.inCols, sel = curSel();
     var v = viewOf(res, sel);
@@ -773,6 +779,7 @@
     $("dl-xlsx").disabled = !any; $("dl-csv").disabled = !any;
     $("preview-note").textContent = any ? (res.rows.length > 50 ? "Showing the first 50 of " + res.rows.length + " rows. " : "") + "The download contains all rows and the same columns as the table above."
       : "Select at least one geographical level.";
+    fixHead();
   }
   function render(res) {
     var si = res.inCols;
@@ -792,7 +799,7 @@
       cb.addEventListener("change", function () { sel[cb.dataset.level] = cb.checked; renderTable(); });
     });
     renderTable();
-    $("step-results").classList.remove("hidden"); renumber();
+    $("step-results").classList.remove("hidden"); renumber(); fixHead();
     $("step-results").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -802,8 +809,26 @@
   }
 
   /* ---- wire up ---- */
+  window.addEventListener("resize", fixHead);
+  var stash = {};
   document.querySelectorAll(".tab").forEach(function (b) {
-    b.addEventListener("click", function () { state.mode = b.dataset.mode; refresh(); });
+    b.addEventListener("click", function () {
+      if (b.dataset.mode === state.mode) return;
+      /* each tab keeps its own pasted text, chosen file and source */
+      var cur = state.mode;
+      stash[cur] = { text: $("input").value, source: state.source, file: state.file, pending: state.pending,
+        dropSub: $("drop-sub").textContent, goHidden: $("upload-go").classList.contains("hidden"), goDisabled: $("upload-go").disabled,
+        goText: $("upload-go").textContent, clearHidden: $("upload-clear").classList.contains("hidden"),
+        fileName: $("file-name").textContent, sheetHTML: $("sheet").innerHTML, sheetVal: $("sheet").value,
+        sheetWrapHidden: $("sheet-wrap").classList.contains("hidden") };
+      var n = stash[b.dataset.mode] || { text: "", source: "paste", file: null, pending: null, dropSub: ".xlsx, .xls or .csv", goHidden: true, goDisabled: false, goText: "Upload", clearHidden: true, fileName: "", sheetHTML: "", sheetVal: "", sheetWrapHidden: true };
+      state.mode = b.dataset.mode;
+      $("input").value = n.text; state.source = n.source; state.file = n.file; state.pending = n.pending; $("file").value = "";
+      $("drop-sub").textContent = n.dropSub; $("upload-go").classList.toggle("hidden", n.goHidden); $("upload-go").disabled = n.goDisabled; $("upload-go").textContent = n.goText;
+      $("upload-clear").classList.toggle("hidden", n.clearHidden); $("file-name").textContent = n.fileName;
+      $("sheet").innerHTML = n.sheetHTML; if (n.sheetVal) $("sheet").value = n.sheetVal; $("sheet-wrap").classList.toggle("hidden", n.sheetWrapHidden);
+      refresh();
+    });
   });
   document.querySelectorAll("input[name=system]").forEach(function (r) {
     r.addEventListener("change", function () { state.system = r.value; refresh(); });
