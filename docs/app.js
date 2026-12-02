@@ -474,12 +474,12 @@
       hk1980: { a: "Northing", b: "Easting", ex: "816268, 834405\n815604, 834663\n815227, 833529\n817287, 835838", exNote: "",
         hint: "One point per line: <b>northing, easting</b> in metres (e.g. <code>816268, 834405</code>). Commas, tabs or spaces may separate the values." }
     },
-    su: { a: "SU code", ex: "11101\n11102\n113/24\n212/01\n652/01", hint: "One SU code per line, as <code>11101</code> or <code>111/01</code>." },
+    su: { a: "Subunit", ex: "11101\n11102\n113/24\n212/01\n652/01", hint: "One SU code per line, as <code>11101</code> or <code>111/01</code>." },
     addr: { a: "Address", ex: "Two International Finance Centre, 8 Finance Street, Central\nBank of China Tower, 1 Garden Road, Central\nPeak Tower, 128 Peak Road\nHong Kong Space Museum, 10 Salisbury Road",
       exNote: "",
       hint: "One address per line, in English or Chinese, with the building name or the street number and street name (e.g. <code>Two International Finance Centre, 8 Finance Street, Central</code>). A maximum of 1,000 addresses can be looked up per run.",
       intro: "Obtain the GHESI decile distributions across 5 levels of geographical units from a list of addresses. Each address is sent to the Address Lookup Service of the Government of the Hong Kong Special Administrative Region to find its location; the Excel or CSV file itself is not uploaded." },
-    tpu: { a: "TPU code", ex: "111\n112\n113\n114\n115", hint: "One 3-digit TPU code per line (e.g. <code>111</code>)." }
+    tpu: { a: "Tertiary Planning Unit", ex: "111\n112\n113\n114\n115", hint: "One 3-digit TPU code per line (e.g. <code>111</code>)." }
   };
   var MODE_LABEL = { coord: "Geocode", su: "Subunit (SU)", tpu: "Tertiary Planning Unit (TPU)", addr: "Address" };
   var OUT_NOTE = {
@@ -555,11 +555,12 @@
     reader.onload = function (e) {
       try {
         var wb = root.XLSX.read(new Uint8Array(e.target.result), { type: "array", raw: /\.csv$/i.test(file.name) });
-        state.file = { name: file.name, wb: wb, sheet: wb.SheetNames[0] };
+        state.file = { name: file.name, wb: wb, sheet: wb.SheetNames[0], hdr: 1 };
+        $("hdr-row").value = 1;
         $("file-name").textContent = file.name;
         $("sheet").innerHTML = wb.SheetNames.map(function (s) { return "<option>" + esc(s) + "</option>"; }).join("");
         $("sheet-wrap").classList.toggle("hidden", wb.SheetNames.length < 2);
-        $("drop-sub").textContent = "Uploaded: " + file.name + " (" + Math.max(0, sheetRows().length - 1) + " data rows read)";
+        $("drop-sub").textContent = "Uploaded: " + file.name + " (" + sheetTable().data.length + " data rows read)";
         $("upload-go").classList.add("hidden"); $("upload-clear").classList.remove("hidden");
         $("step-cols").classList.remove("hidden");
         renumber();
@@ -569,20 +570,24 @@
     };
     reader.readAsArrayBuffer(file);
   }
-  function sheetRows() {
+  function sheetTable() { /* rows of the chosen sheet; the header row is chosen by the user (1 = first row) */
     var ws = state.file.wb.Sheets[state.file.sheet];
-    var rows = root.XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, raw: true, blankrows: false });
-    return rows.filter(function (r) { return r.some(function (v) { return v !== null && String(v).trim() !== ""; }); });
+    var all = root.XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, raw: true, blankrows: true, range: 0 });
+    var h = Math.min(Math.max(+state.file.hdr || 1, 1), Math.max(all.length, 1));
+    var blank = function (r) { return !r.some(function (v) { return v !== null && String(v).trim() !== ""; }); };
+    var width = 0; all.forEach(function (r) { if (r.length > width) width = r.length; });
+    var head = (all[h - 1] || []).slice(); while (head.length < width) head.push(null);
+    return { all: all, hdr: h, head: head, data: all.slice(h).filter(function (r) { return !blank(r); }), width: width };
   }
   var GUESS = {
     Latitude: /^(lat|latitude|y_?wgs|wgs84_?lat)/i, Longitude: /^(lon|lng|long|longitude|x_?wgs|wgs84_?lon)/i,
     Northing: /^(n|northing|y|hk1980_?n|grid_?n|y_?coord)/i, Easting: /^(e|easting|x|hk1980_?e|grid_?e|x_?coord)/i,
-    "SU code": /^(su|subunit|sub-unit|tpusu|su_?code)/i, "TPU code": /^(tpu|tertiary|tpu_?code)/i, Address: /^(address|addr|full_?address|premises|location|地址)/i
+    "Subunit": /^(su|subunit|sub-unit|tpusu|su_?code)/i, "Tertiary Planning Unit": /^(tpu|tertiary|tpu_?code)/i, Address: /^(address|addr|full_?address|premises|location|地址)/i
   };
   function fillColumns() {
-    var rows = sheetRows(), head = rows[0] || [];
+    var tb = sheetTable(), head = tb.head;
     var t = txt();
-    var opts = head.map(function (h, i) { return "<option value=\"" + i + "\">" + esc(h === null ? "Column " + (i + 1) : h) + "</option>"; }).join("");
+    var opts = head.map(function (h, i) { return "<option value=\"" + i + "\">" + esc(h === null || String(h).trim() === "" ? "Column " + (i + 1) : h) + "</option>"; }).join("");
     $("col-a").innerHTML = opts; $("col-b").innerHTML = opts;
     var pick = function (label, fallback) {
       var re = GUESS[label];
@@ -591,10 +596,15 @@
     };
     $("col-a").value = pick(t.a, 0);
     if (state.mode === "coord") $("col-b").value = pick(t.b, 1);
-    $("file-rows").textContent = Math.max(rows.length - 1, 0) + " data rows, " + head.length + " columns";
-    var prev = rows.slice(0, 4);
-    $("file-preview").innerHTML = "<thead><tr>" + head.map(function (h) { return "<th>" + esc(h === null ? "" : h) + "</th>"; }).join("") + "</tr></thead><tbody>" +
-      prev.slice(1).map(function (r) { return "<tr>" + head.map(function (_, i) { return "<td>" + esc(r[i] === null || r[i] === undefined ? "" : r[i]) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody>";
+    $("file-rows").textContent = tb.data.length + " data rows, " + head.length + " columns";
+    var letter = function (i) { var n = "", k = i + 1; while (k > 0) { n = String.fromCharCode(65 + (k - 1) % 26) + n; k = Math.floor((k - 1) / 26); } return n; };
+    var last = Math.min(tb.all.length, Math.max(8, tb.hdr + 3));
+    var html = "<thead><tr><th>Row</th>" + head.map(function (_, i) { return "<th>" + letter(i) + "</th>"; }).join("") + "</tr></thead><tbody>";
+    for (var r = 0; r < last; r++) {
+      html += '<tr class="' + (r + 1 === tb.hdr ? "hdrrow" : "") + '"><td>' + (r + 1) + "</td>" + head.map(function (_, i) {
+        var v = tb.all[r][i]; return "<td>" + esc(v === null || v === undefined ? "" : v) + "</td>"; }).join("") + "</tr>";
+    }
+    $("file-preview").innerHTML = html + "</tbody>";
   }
 
   /* ---- data loading ---- */
@@ -670,11 +680,11 @@
       });
     } else {
       if (!state.file) return { error: "Choose a file to upload." };
-      var rows = sheetRows(), head = rows[0] || [];
+      var tb = sheetTable(), head = tb.head;
       var ca = +$("col-a").value, cb = +$("col-b").value;
       if (state.mode === "coord" && ca === cb) return { error: "Choose two different columns." };
-      inHead = head.map(function (h, i) { return h === null ? "Column " + (i + 1) : h; });
-      rows.slice(1).forEach(function (r) {
+      inHead = head.map(function (h, i) { return h === null || String(h).trim() === "" ? "Column " + (i + 1) : h; });
+      tb.data.forEach(function (r) {
         var orig = head.map(function (_, i) { return r[i] === undefined ? null : r[i]; });
         recs.push({ orig: orig, a: r[ca], b: state.mode === "coord" ? r[cb] : null });
       });
@@ -901,6 +911,7 @@
     $("unr-clear").classList.add("hidden"); $("unr-go").classList.add("hidden");
     $("unr-sub").textContent = ".xlsx or .xls"; unrStatus(""); clearResults();
   });
+  $("hdr-row").addEventListener("change", function () { if (!state.file) return; var v = Math.max(1, Math.floor(+$("hdr-row").value || 1)); $("hdr-row").value = v; state.file.hdr = v; fillColumns(); clearResults(); });
   $("sheet").addEventListener("change", function () { state.file.sheet = $("sheet").value; fillColumns(); clearResults(); });
   $("col-a").addEventListener("change", clearResults);
   $("col-b").addEventListener("change", clearResults);
