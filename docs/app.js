@@ -599,7 +599,7 @@
     $("file-rows").textContent = tb.data.length + " data rows, " + head.length + " columns";
     var letter = function (i) { var n = "", k = i + 1; while (k > 0) { n = String.fromCharCode(65 + (k - 1) % 26) + n; k = Math.floor((k - 1) / 26); } return n; };
     var last = Math.min(tb.all.length, Math.max(8, tb.hdr + 3));
-    var html = "<thead><tr><th>Row</th>" + head.map(function (_, i) { return "<th>" + letter(i) + "</th>"; }).join("") + "</tr></thead><tbody>";
+    var html = "<tbody>";
     for (var r = 0; r < last; r++) {
       html += '<tr class="' + (r + 1 === tb.hdr ? "hdrrow" : "") + '"><td>' + (r + 1) + "</td>" + head.map(function (_, i) {
         var v = tb.all[r][i]; return "<td>" + esc(v === null || v === undefined ? "" : v) + "</td>"; }).join("") + "</tr>";

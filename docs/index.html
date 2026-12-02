@@ -110,9 +110,10 @@
   .chip.badc { background:#fdecea; border-color:#f1c0bc; color:var(--bad); }
   .tablewrap { overflow:auto; max-height:440px; border:1px solid var(--line); border-radius:6px; }
   .rbox { border:1px solid var(--line); border-radius:6px; overflow:hidden; }
-  .fpv th { position:sticky; top:0; text-align:center; min-width:0; }
-  .fpv td:first-child, .fpv th:first-child { text-align:center; color:var(--muted,#666); background:var(--primary-soft); position:sticky; left:0; }
-  .fpv tr.hdrrow td { background:var(--primary-soft); color:var(--title); font-weight:700; }
+  .fpv th { position:sticky; top:0; text-align:center; min-width:0; background:#f3f3f3; color:#777; font-weight:400; border-right:1px solid #e1e1e1; }
+  .fpv td:first-child { text-align:center; color:#777; background:#f3f3f3; position:sticky; left:0; border-right:1px solid #e1e1e1; }
+  .fpv th:first-child { left:0; z-index:2; }
+  .fpv tr.hdrrow td:not(:first-child) { background:var(--primary-soft); color:var(--title); font-weight:700; }
   .rhead { overflow:hidden; background:var(--primary-soft); }
   .rhead table { width:auto; }
   .rbody { overflow:auto; max-height:380px; }
@@ -258,6 +259,6 @@
 <footer id="footer">Source: GHESI 2021 data download files. Latitude and Longitude (WGS84) are converted to HK1980 Grid (EPSG:2326) with the seven-parameter (Helmert) datum transformation used by EPSG and PROJ. Points are mapped to the unsimplified SSUG, LSUG, STPUG, LTPUG and District Council District boundaries. SU and TPU codes are matched through the GHESI lookup table.</footer>
 <script src="lib/proj4.js?v=5"></script>
 <script src="lib/xlsx.full.min.js?v=6"></script>
-<script src="app.js?v=29"></script>
+<script src="app.js?v=31"></script>
 </body>
 </html>
