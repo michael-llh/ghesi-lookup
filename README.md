@@ -1,14 +1,15 @@
 # GHESI 2021 Lookup Tool
 
-A static web page that matches pasted coordinates, Subunit (SU) or Tertiary Planning Unit (TPU) to GHESI 2021 geographical units, and exports the matched units and GHESI distributions to Excel. All processing takes place in the browser.
+A static web page that maps Geocode (coordinates), addresses, Subunit (SU) or Tertiary Planning Unit (TPU) to GHESI 2021 geographical units, and exports the mapped units and GHESI distributions to Excel or CSV. Geocode, Subunit and Tertiary Planning Unit lookups run entirely in the browser. The Address tab sends the address text (not the file) to the Address Lookup Service of the Government of the HKSAR.
 
-Data can be pasted as a list or uploaded as an Excel (.xlsx, .xls) or CSV file; for uploads, the original columns are kept and the GHESI columns are appended. Results download as Excel or CSV.
+Data can be pasted as a list or uploaded as an Excel (.xlsx, .xls) or CSV file. For uploads, the sheet, the header row and the column(s) to use can be chosen; the original columns are kept and the mapped units and GHESI columns are appended. Each tab keeps its own pasted text and uploaded file. Results download as Excel or CSV. Optionally, the unrounded GHESI Excel file can be loaded (step "Use unrounded figures") to output unrounded figures.
 
-| Input | Output levels | Matching method |
-|---|---|---|
-| Geocode: Latitude and longitude (WGS84), or Northing and Easting (HK1980) | SSUG, LSUG, STPUG, LTPUG, DCD | Point-in-polygon on the Subunit and DCD boundaries; the four groups come from the lookup table |
-| Subunit (`11101` or `111/01`) | SSUG, LSUG | Lookup table |
-| Tertiary Planning Unit (`111`) | STPUG, LTPUG | Lookup table |
+| Tab | Input | Output levels | Mapping method |
+|---|---|---|---|
+| Geocode | Latitude and Longitude (WGS84), or Northing and Easting (HK1980) | DCD, LTPUG, STPUG, LSUG, SSUG | Point-in-polygon on the Subunit and DCD boundaries; the four groups come from the lookup table |
+| Address | Textual addresses, in English or Chinese (up to 1,000 per run) | DCD, LTPUG, STPUG, LSUG, SSUG | Best match from the Address Lookup Service (Building CSUID, Address, Match score, Geocode), then as for Geocode; low-confidence matches (score below 50) are flagged |
+| Tertiary Planning Unit | TPU (`111`) | LTPUG, STPUG | Lookup table |
+| Subunit | SU (`11101` or `111/01`) | LSUG, SSUG | Lookup table |
 
 ## Contents
 
@@ -29,7 +30,7 @@ tools/build_data.py   rebuilds docs/data from the project files (only needed if 
 
 ## Lookup table
 
-`docs/data/lookup_table.xlsx` is the Lookup Table of Geographical Units. All three tabs read it: a point is matched to its Subunit and District Council District, and SSUG, LSUG, STPUG and LTPUG are taken from the table. To replace it, save the new file under the same name in `docs/data`, keeping the column headings (Subunit, Small Subunit Group, Large Subunit Group, Small Tertiary Planning Unit Group, Large Tertiary Planning Unit Group).
+`docs/data/lookup_table.xlsx` is the Lookup Table of Geographical Units. The tabs read it: a point (from Geocode or Address) is mapped to its Subunit and District Council District, and SSUG, LSUG, STPUG and LTPUG are taken from the table. To replace it, save the new file under the same name in `docs/data`, keeping the column headings (Subunit, Small Subunit Group, Large Subunit Group, Small Tertiary Planning Unit Group, Large Tertiary Planning Unit Group).
 
 ## Linking from the ArcGIS dashboard
 
@@ -40,6 +41,7 @@ In ArcGIS Experience Builder, add a Button (or Text) widget, set its link to the
 - Latitude/longitude (WGS 84) is converted to HK 1980 Grid (EPSG:2326) with the 7-parameter transformation "Hong Kong 1980 to WGS 84 (1)".
 - Group IDs, names and statistics follow `Excel Files for Data Download/GHESI_(*).xlsx`. Fourteen SSUGs and five LSUGs with no study households are not listed there; they are reported with category "N/A" and blank deciles.
 - In the supplied shapefiles, 34 SSUG and 1 LSUG "(A)" polygons carry a different ID from the Data Download files, with the same parts listed in a different order (e.g. shapefile `11325S(A)` "[113/25] & [113/24]" is `11324S(A)` "[113/24] & [113/25]"). These polygons are reported under the Data Download ID; the polygons themselves are unchanged.
+- Address lookups use `https://www.als.gov.hk/lookup`; the best suggestion is used and the returned location is mapped like a Geocode input. Match scores are those of the service and can be unreliable for vague input.
 - The DC layer (`DCD_21C`) is used as supplied and linked to the statistics by `DC_CODE`.
 - Coordinates are stored to 0.01 m. In a test of 6,532 points, results matched a spatial join on the original shapefiles at every level.
 
@@ -54,5 +56,5 @@ python tools/build_data.py --src "<GHESI project folder>" --out docs/data
 
 ## Editing the texts on the website
 
-The introduction, names beside the level tick boxes, footer and the Notes sheet of the Excel download are read from `docs/content/remarks.txt`. Editing that file and pushing it to GitHub changes the website; no other file needs to be touched.
+The introduction of each tab, the grey examples, names beside the level tick boxes, footer and the Notes sheet of the Excel download are read from `docs/content/remarks.txt`. Editing that file and pushing it to GitHub changes the website; no other file needs to be touched.
 
