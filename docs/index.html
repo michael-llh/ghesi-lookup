@@ -58,7 +58,7 @@
   textarea:focus, select:focus { outline:2px solid #b9a3df; outline-offset:1px; }
   .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px; }
   .drop { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:270px; margin-top:4px; border:2px dashed #b9a3df; border-radius:8px; padding:20px; text-align:center; background:#fbfaff; color:var(--muted); cursor:pointer; }
-  .drop-icon { font-size:34px; color:var(--primary); line-height:1; }
+  .drop-icon { line-height:1; } .drop-icon img { width:38px; height:38px; display:block; margin:0 auto; }
   .drop-main { font-size:17px; font-weight:600; color:var(--title); }
   .drop-or { font-size:13px; }
   .drop-sub { font-size:13px; margin-top:4px; }
@@ -189,7 +189,7 @@
       <div id="upload-box" class="panel off" aria-hidden="true">
         <p class="help" id="upload-hint">Choose or drop an Excel (.xlsx, .xls) or CSV file, then click "Upload". The first row must contain column headings.</p>
         <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a file or drop it here">
-          <div class="drop-icon" aria-hidden="true">&#8679;</div>
+          <div class="drop-icon" aria-hidden="true"><img src="upload-icon.png" alt=""></div>
           <div class="drop-main">Drag and drop an Excel or CSV file here</div>
           <div class="drop-or">or</div>
           <button class="btn primary" id="pick" type="button">Choose file</button>
@@ -219,7 +219,7 @@
     <div id="unr-body" class="hidden" style="margin-top:12px">
     <p class="help" style="margin-top:0">By default, figures are taken from the Data Download files published on the GHESI Dashboard. If you have a separate Excel file, upload it below.</p>
     <div class="drop" id="unr-drop" tabindex="0" role="button" aria-label="Choose a custom Excel file or drop it here">
-      <div class="drop-icon" aria-hidden="true">&#8679;</div>
+      <div class="drop-icon" aria-hidden="true"><img src="upload-icon.png" alt=""></div>
       <div class="drop-main">Drag and drop a GHESI Excel file here</div>
       <div class="drop-or">or</div>
       <label class="btn primary" id="unr-pick" for="unr-file">Choose file</label>
