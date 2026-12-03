@@ -373,7 +373,7 @@
 
   /* ---------- custom data file (optional Excel file with sheets DC, LTPUG, STPUG, LSUG, SSUG) ---------- */
   function parseUnrounded(wb, XLSX) {
-    var out = {}, counts = {}, SHEETS = { dc: "dc", ltpug: "ltpug", stpug: "stpug", lsug: "lsug", ssug: "ssug" };
+    var out = {}, counts = {}, SHEETS = { dc: "dc", dcd: "dc", ltpug: "ltpug", stpug: "stpug", lsug: "lsug", ssug: "ssug" };
     wb.SheetNames.forEach(function (sn) {
       var lvl = SHEETS[sn.trim().toLowerCase()];
       if (!lvl) return;
@@ -900,7 +900,7 @@
         var r = parseUnrounded(root.XLSX.read(new Uint8Array(ev.target.result), { type: "array" }), root.XLSX);
         if (!r.total) throw new Error("no sheets named DC, LTPUG, STPUG, LSUG or SSUG with decile figures were found");
         data.unr = r.map; data.unrName = unrPending.name; $("unr-badge").classList.remove("hidden");
-        $("unr-sub").textContent = "Uploaded: " + unrPending.name; unrStatus("Custom data file loaded from " + unrPending.name + ": " + Object.keys(r.counts).map(function (k) { return LEVEL_LABEL[k] + " " + r.counts[k]; }).join(", ") + ". Click Run to apply.");
+        $("unr-sub").textContent = "Uploaded: " + unrPending.name; unrStatus("Custom data file loaded from " + unrPending.name + ": " + Object.keys(r.counts).map(function (k) { return LEVEL_LABEL[k] + " " + r.counts[k]; }).join(", ") + ". Click \"Run\" to apply.");
         $("unr-go").classList.add("hidden"); $("unr-clear").classList.remove("hidden"); clearResults();
       } catch (err) { unrStatus("The file could not be used: " + err.message, true); $("unr-go").disabled = false; $("unr-go").textContent = "Upload"; }
     };
