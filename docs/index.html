@@ -215,12 +215,12 @@
   </section>
 
   <section class="step" id="step-unr">
-    <h2 class="step-h" id="unr-toggle" role="button" tabindex="0" aria-expanded="false" style="cursor:pointer;margin-bottom:0"><span class="stepnum">3</span>Use unrounded figures (optional)<span class="unr-badge hidden" id="unr-badge">Unrounded figures loaded</span><span id="unr-chev" class="chev" aria-hidden="true">&#9662;</span></h2>
+    <h2 class="step-h" id="unr-toggle" role="button" tabindex="0" aria-expanded="false" style="cursor:pointer;margin-bottom:0"><span class="stepnum">3</span>Use a custom GHESI data file (optional)<span class="unr-badge hidden" id="unr-badge">Custom data file loaded</span><span id="unr-chev" class="chev" aria-hidden="true">&#9662;</span></h2>
     <div id="unr-body" class="hidden" style="margin-top:12px">
-    <p class="help" style="margin-top:0">By default, the figures come from the rounded Data Download files. To output unrounded figures instead, choose or drop the unrounded GHESI Excel file (sheets DC, LTPUG, STPUG, LSUG and SSUG), then click Upload.</p>
-    <div class="drop" id="unr-drop" tabindex="0" role="button" aria-label="Choose the unrounded file or drop it here">
+    <p class="help" style="margin-top:0">By default, figures are taken from the published GHESI Data Download files. If you have a separate GHESI Excel file (sheets DC, LTPUG, STPUG, LSUG and SSUG), choose or drop it below, then click Upload.</p>
+    <div class="drop" id="unr-drop" tabindex="0" role="button" aria-label="Choose a custom GHESI Excel file or drop it here">
       <div class="drop-icon" aria-hidden="true">&#8679;</div>
-      <div class="drop-main">Drag and drop the unrounded Excel file here</div>
+      <div class="drop-main">Drag and drop a GHESI Excel file here</div>
       <div class="drop-or">or</div>
       <label class="btn primary" id="unr-pick" for="unr-file">Choose file</label>
       <div class="drop-line"><span class="drop-sub" id="unr-sub">.xlsx or .xls</span><button class="btn ghost mini hidden" id="unr-clear" type="button">Remove</button></div>
@@ -259,6 +259,6 @@
 <footer id="footer">Source: GHESI 2021 data download files. Latitude and Longitude (WGS84) are converted to HK1980 Grid (EPSG:2326) with the seven-parameter (Helmert) datum transformation used by EPSG and PROJ. Points are mapped to the unsimplified SSUG, LSUG, STPUG, LTPUG and District Council District boundaries. SU and TPU codes are matched through the GHESI lookup table.</footer>
 <script src="lib/proj4.js?v=5"></script>
 <script src="lib/xlsx.full.min.js?v=6"></script>
-<script src="app.js?v=31"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>

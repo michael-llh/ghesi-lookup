@@ -2,7 +2,7 @@
 
 A static web page that maps Geocode (coordinates), addresses, Subunit (SU) or Tertiary Planning Unit (TPU) to GHESI 2021 geographical units, and exports the mapped units and GHESI distributions to Excel or CSV. Geocode, Subunit and Tertiary Planning Unit lookups run entirely in the browser. The Address tab sends the address text (not the file) to the Address Lookup Service of the Government of the HKSAR.
 
-Data can be pasted as a list or uploaded as an Excel (.xlsx, .xls) or CSV file. For uploads, the sheet, the header row and the column(s) to use can be chosen; the original columns are kept and the mapped units and GHESI columns are appended. Each tab keeps its own pasted text and uploaded file. Results download as Excel or CSV. Optionally, the unrounded GHESI Excel file can be loaded (step "Use unrounded figures") to output unrounded figures.
+Data can be pasted as a list or uploaded as an Excel (.xlsx, .xls) or CSV file. For uploads, the sheet, the header row and the column(s) to use can be chosen; the original columns are kept and the mapped units and GHESI columns are appended. Each tab keeps its own pasted text and uploaded file. Results download as Excel or CSV. By default, figures come from the published GHESI Data Download files. Optionally, a separate GHESI Excel file (sheets DC, LTPUG, STPUG, LSUG and SSUG) can be loaded under "Use a custom GHESI data file (optional)"; its figures then replace the published ones, and the Notes sheet of the Excel download records the file name under "Data source".
 
 | Tab | Input | Output levels | Mapping method |
 |---|---|---|---|

@@ -13,7 +13,7 @@
   var DECILE_LABEL = ["D1 (most well-off)", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10 (least well-off)"];
   var MODE_LEVELS = { coord: GEO_LEVELS, su: ["ssug", "lsug"], tpu: ["stpug", "ltpug"], addr: GEO_LEVELS };
 
-  var data = { units: null, geom: {}, lookup: null, unr: null }; /* unr: optional unrounded figures supplied by the user */
+  var data = { units: null, geom: {}, lookup: null, unr: null }; /* unr: optional custom data file supplied by the user */
 
   /* ---------- value checks ---------- */
   var RANGE = {
@@ -101,7 +101,7 @@
   }
   function unitVals(lvl, id) {
     var u = id ? data.units[lvl][id] : null;
-    if (u && data.unr) { /* replace the rounded Data Download figures by the unrounded file, where the unit is listed in it */
+    if (u && data.unr) { /* replace the published Data Download figures by the custom data file, where the unit is listed in it */
       var o = data.unr[lvl] && data.unr[lvl][lvl === "dc" ? String(u.n).trim().toLowerCase() : id];
       if (o) u = { n: u.n, zh: u.zh, d: o.d, m: o.m !== null ? o.m : u.m, c: o.c !== null ? o.c : u.c, p: o.p !== null ? o.p : u.p, h: o.h !== null ? o.h : u.h };
     }
@@ -371,7 +371,7 @@
     return { su: su, tpu: tpu, hasSU: hasSU, hasTPU: hasTPU };
   }
 
-  /* ---------- unrounded figures (optional Excel file with sheets DC, LTPUG, STPUG, LSUG, SSUG) ---------- */
+  /* ---------- custom data file (optional Excel file with sheets DC, LTPUG, STPUG, LSUG, SSUG) ---------- */
   function parseUnrounded(wb, XLSX) {
     var out = {}, counts = {}, SHEETS = { dc: "dc", ltpug: "ltpug", stpug: "stpug", lsug: "lsug", ssug: "ssug" };
     wb.SheetNames.forEach(function (sn) {
@@ -438,7 +438,7 @@
   }
   function buildWorkbook(res, sel) {
     var XLSX = root.XLSX, v = viewOf(res, sel);
-    var notes = [["GHESI 2021 Lookup Tool – notes"], [""], ["Lookup type", res.modeLabel], ["Generated", new Date().toLocaleString("en-GB")], ["Figures", res.unrounded ? "Unrounded figures from the file supplied by the user (" + res.unrounded + ")" : "Rounded figures from the GHESI Data Download files"], [""]].concat(remarks.notes);
+    var notes = [["GHESI 2021 Lookup Tool – notes"], [""], ["Lookup type", res.modeLabel], ["Generated", new Date().toLocaleString("en-GB")], ["Data source", res.unrounded ? "Custom GHESI data file supplied by the user (" + res.unrounded + ")" : "Published GHESI Data Download files"], [""]].concat(remarks.notes);
     var wn = XLSX.utils.aoa_to_sheet(notes);
     wn["!cols"] = [{ wch: 44 }, { wch: 110 }];
     Object.keys(wn).forEach(function (k) { if (k.charAt(0) !== "!") wn[k].s = { font: { name: "Times New Roman", sz: 10, bold: k === "A1" }, alignment: { vertical: "top", wrapText: true } }; });
@@ -900,7 +900,7 @@
         var r = parseUnrounded(root.XLSX.read(new Uint8Array(ev.target.result), { type: "array" }), root.XLSX);
         if (!r.total) throw new Error("no sheets named DC, LTPUG, STPUG, LSUG or SSUG with decile figures were found");
         data.unr = r.map; data.unrName = unrPending.name; $("unr-badge").classList.remove("hidden");
-        $("unr-sub").textContent = "Uploaded: " + unrPending.name; unrStatus("Unrounded figures loaded from " + unrPending.name + ": " + Object.keys(r.counts).map(function (k) { return LEVEL_LABEL[k] + " " + r.counts[k]; }).join(", ") + ". Click Run to apply.");
+        $("unr-sub").textContent = "Uploaded: " + unrPending.name; unrStatus("Custom data file loaded from " + unrPending.name + ": " + Object.keys(r.counts).map(function (k) { return LEVEL_LABEL[k] + " " + r.counts[k]; }).join(", ") + ". Click Run to apply.");
         $("unr-go").classList.add("hidden"); $("unr-clear").classList.remove("hidden"); clearResults();
       } catch (err) { unrStatus("The file could not be used: " + err.message, true); $("unr-go").disabled = false; $("unr-go").textContent = "Upload"; }
     };
@@ -942,7 +942,7 @@
     if (rx.footer) $("footer").textContent = rx.footer.join(" ");
     renderOut();
   }).catch(function () { /* built-in texts stay */ });
-  /* "Use unrounded figures (optional)" is closed by default and opened by clicking its heading */
+  /* "Use a custom GHESI data file (optional)" is closed by default and opened by clicking its heading */
   (function () {
     var hd = $("unr-toggle"), body = $("unr-body");
     var flip = function () { var open = body.classList.toggle("hidden") === false; hd.setAttribute("aria-expanded", open ? "true" : "false"); $("unr-chev").textContent = open ? "\u25B4" : "\u25BE"; };
