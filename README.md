@@ -43,7 +43,7 @@ In ArcGIS Experience Builder, add a Button (or Text) widget, set its link to the
 - In the supplied shapefiles, 34 SSUG and 1 LSUG "(A)" polygons carry a different ID from the Data Download files, with the same parts listed in a different order (e.g. shapefile `11325S(A)` "[113/25] & [113/24]" is `11324S(A)` "[113/24] & [113/25]"). These polygons are reported under the Data Download ID; the polygons themselves are unchanged.
 - Address lookups use `https://www.als.gov.hk/lookup`; the best suggestion is used and the returned location is mapped like a Geocode input. Match scores are those of the service and can be unreliable for vague input.
 - The DC layer (`DCD_21C`) is used as supplied and linked to the statistics by `DC_CODE`.
-- Coordinates are stored to 0.01 m. In a test of 6,532 points, results matched a spatial join on the original shapefiles at every level.
+- Coordinates are stored to 0.0001 m, as in the source shapefiles. In tests of 16,900 points, including points 2 to 5 mm either side of a boundary, Subunit results matched a spatial join (geopandas, within) on the original shapefiles without any difference.
 
 ## Rebuilding the data
 

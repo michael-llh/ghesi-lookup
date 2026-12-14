@@ -10,7 +10,7 @@ Outputs (docs/data):
   units.json          statistics for every SSUG, LSUG, STPUG, LTPUG and DC, keyed by the Data Download ID
   su_geom_<n>.json, dc_geom_<n>.json   boundaries (split into files under 8 MB)
   manifest.json       list of boundary files per level
-  (boundaries with original vertices (coordinates rounded to 0.01 m, no simplification)
+  (boundaries with original vertices (coordinates rounded to 0.0001 m, as in the shapefiles, no simplification)
 
 Some "(A)" groups carry a different ID in the shapefiles from the Data Download files, with the same parts
 listed in a different order (e.g. shapefile 11325S(A) "[113/25] & [113/24]" = 11324S(A) "[113/24] & [113/25]").
@@ -64,7 +64,7 @@ def parts_key(name):
 
 def to_parts(geom):
     polys = [geom] if geom.geom_type == "Polygon" else list(geom.geoms)
-    r = lambda cs: [[round(x, 2), round(y, 2)] for x, y, *_ in cs]
+    r = lambda cs: [[round(x, 4), round(y, 4)] for x, y, *_ in cs]
     return [[r(p.exterior.coords)] + [r(i.coords) for i in p.interiors] for p in polys if not p.is_empty]
 
 
