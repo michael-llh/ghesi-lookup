@@ -916,19 +916,37 @@
   $("col-a").addEventListener("change", clearResults);
   $("col-b").addEventListener("change", clearResults);
   $("run").addEventListener("click", run);
-  $("dl-xlsx").addEventListener("click", function () {
-    if (state.last) root.XLSX.writeFile(buildWorkbook(state.last, curSel()), fileBase() + ".xlsx", { bookSST: true });
-  });
-  $("dl-csv").addEventListener("click", function () {
-    if (!state.last) return;
-    var blob = new Blob([buildCSV(state.last, curSel())], { type: "text/csv;charset=utf-8" });
+  /* Embedded (e.g. in the ArcGIS dashboard, whose iframe blocks downloads): the button opens this tool in a new tab,
+     passes the finished results to it, and that tab downloads the file. */
+  function embedded() { try { return root.self !== root.top; } catch (e) { return true; } }
+  function saveBlob(blob, name) {
     var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = fileBase() + ".csv";
-    document.body.appendChild(a); a.click(); a.remove();
+    a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-  });
+  }
+  function makeFile(fmt) {
+    if (fmt === "xlsx") {
+      var out = root.XLSX.write(buildWorkbook(state.last, curSel()), { bookType: "xlsx", type: "array", bookSST: true });
+      saveBlob(new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), fileBase() + ".xlsx");
+    } else saveBlob(new Blob([buildCSV(state.last, curSel())], { type: "text/csv;charset=utf-8" }), fileBase() + ".csv");
+  }
+  function download(fmt) {
+    if (!state.last) return;
+    if (!embedded()) { makeFile(fmt); return; }
+    var url = root.location.href.split(/[?#]/)[0] + "?download=" + fmt;
+    var win = root.open(url, "_blank");
+    if (!win) { setStatus("The browser blocked the new tab. Allow pop-ups for this page, then click the button again.", true); return; }
+    var payload = { ghesi: "result", fmt: fmt, last: state.last, sel: curSel() };
+    var onMsg = function (e) {
+      if (e.source !== win || !e.data || e.data.ghesi !== "ready") return;
+      win.postMessage(payload, "*"); root.removeEventListener("message", onMsg);
+    };
+    root.addEventListener("message", onMsg);
+  }
+  $("dl-xlsx").addEventListener("click", function () { download("xlsx"); });
+  $("dl-csv").addEventListener("click", function () { download("csv"); });
   refresh();
-  fetch("content/remarks.txt?ts=" + Date.now(), { cache: "no-store" }).then(function (r) {
+  var remarksReady = fetch("content/remarks.txt?ts=" + Date.now(), { cache: "no-store" }).then(function (r) {
     if (!r.ok) throw new Error("remarks"); return r.text();
   }).then(function (t) {
     rx = parseRemarks(t);
@@ -942,6 +960,22 @@
     if (rx.footer) $("footer").textContent = rx.footer.join(" ");
     renderOut();
   }).catch(function () { /* built-in texts stay */ });
+  /* The new tab: wait for the results from the page that opened it, then download the file. */
+  if (/[?&]download=(xlsx|csv)\b/.test(root.location.search) && root.opener && !embedded()) {
+    var wantFmt = /[?&]download=(xlsx|csv)\b/.exec(root.location.search)[1];
+    Array.prototype.forEach.call(document.body.children, function (el) { el.style.display = "none"; });
+    var note = document.createElement("p"); note.id = "dl-msg"; note.style.cssText = "padding:40px 16px;text-align:center;font:16px Arial,sans-serif;color:#2e1a5c";
+    note.textContent = "Preparing the download…"; document.body.appendChild(note);
+    root.addEventListener("message", function (e) {
+      if (e.source !== root.opener || !e.data || e.data.ghesi !== "result" || e.data.fmt !== wantFmt) return;
+      remarksReady.then(function () {
+        state.last = e.data.last; state.sel[e.data.last.mode] = e.data.sel;
+        makeFile(wantFmt);
+        $("dl-msg").textContent = "The file has been downloaded. This tab can now be closed.";
+      });
+    });
+    root.opener.postMessage({ ghesi: "ready" }, "*");
+  }
   /* "Use a custom GHESI data file (optional)" is closed by default and opened by clicking its heading */
   (function () {
     var hd = $("unr-toggle"), body = $("unr-body");
